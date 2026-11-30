@@ -15,6 +15,7 @@
 #define SIMULATION_HPP
 
 // packages
+#include <cstdint>
 #include <numbers>
 #include <string>
 #include <vector>
