@@ -7,7 +7,7 @@ project(MOPSimulator VERSION 2.8.0 LANGUAGES CXX)
 # MANDATORY LICENSE ACCEPTANCE GATE (CLICKWRAP / COMMAND-WRAP ASSENT)
 # ==============================================================================
 get_filename_component(MOP_LICENSE_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE" ABSOLUTE)
-set(MOP_LICENSE_SHA256 "b40f55296ed7596086490c03a637592cc5ccb5b0884dea7d8a34e0f603560647")
+set(MOP_LICENSE_SHA256 "5e08387ef1ae590e749fe8c4fd6fbeeb74adf6eeea0a1552c3d001c0250b869d")
 set(MOP_LICENSE_URL "https://github.com/omid2007hope/MOP-Simulator/blob/main/LICENSE")
 
 if(NOT EXISTS "${MOP_LICENSE_FILE}")
