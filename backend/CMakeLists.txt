@@ -6,27 +6,46 @@ project(MOPSimulator VERSION 2.8.0 LANGUAGES CXX)
 # ==============================================================================
 # MANDATORY LICENSE ACCEPTANCE GATE (CLICKWRAP / COMMAND-WRAP ASSENT)
 # ==============================================================================
-option(MOP_ACCEPT_LICENSE "Affirmative acceptance of the MOP Simulator Proprietary Source-Available License in ./LICENSE" OFF)
+get_filename_component(MOP_LICENSE_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE" ABSOLUTE)
+set(MOP_LICENSE_SHA256 "b40f55296ed7596086490c03a637592cc5ccb5b0884dea7d8a34e0f603560647")
+set(MOP_LICENSE_URL "https://github.com/omid2007hope/MOP-Simulator/blob/main/LICENSE")
+
+if(NOT EXISTS "${MOP_LICENSE_FILE}")
+    message(FATAL_ERROR "[LEGAL] Missing root LICENSE file at: ${MOP_LICENSE_FILE}")
+endif()
+
+file(SHA256 "${MOP_LICENSE_FILE}" MOP_ACTUAL_SHA256)
+if(NOT MOP_ACTUAL_SHA256 STREQUAL MOP_LICENSE_SHA256)
+    message(FATAL_ERROR
+        "[LEGAL] Root LICENSE SHA-256 mismatch!\n"
+        "  Expected: ${MOP_LICENSE_SHA256}\n"
+        "  Actual:   ${MOP_ACTUAL_SHA256}\n"
+        "  Restore the unmodified License v2.0 from: ${MOP_LICENSE_URL}"
+    )
+endif()
+
+option(MOP_ACCEPT_LICENSE "Affirmative acceptance of the MOP Simulator Proprietary Source-Available License v2.0" OFF)
 
 if(NOT MOP_ACCEPT_LICENSE)
     message(FATAL_ERROR
         "\n"
         "==============================================================================\n"
-        "  PROPRIETARY LICENSE ACCEPTANCE REQUIRED (NOT OPEN SOURCE)\n"
+        "  PROPRIETARY LICENSE v2.0 ACCEPTANCE REQUIRED (NOT OPEN SOURCE)\n"
         "==============================================================================\n"
         "  MOP Simulator is proprietary, source-available software owned exclusively\n"
-        "  by Omid Teimory. All Rights Reserved.\n\n"
-        "  By compiling or building this software, you enter into a binding legal\n"
-        "  agreement governed by the terms in the root ./LICENSE file.\n"
-        "  Copying snippets, modifying, redistributing, commercial/SaaS use, and\n"
-        "  AI/LLM training are strictly prohibited.\n\n"
-        "  To affirmatively accept the terms of ./LICENSE and unlock compilation,\n"
-        "  re-run CMake with the explicit assent flag:\n\n"
+        "  by Omid Teimory (All Rights Reserved; LicenseRef-MopSimulator-Proprietary-2.0).\n\n"
+        "  - Personal, non-commercial, internal evaluation only; no commercial/SaaS,\n"
+        "    redistribution, modification, snippet copying, or AI/TDM training.\n"
+        "  - Austrian law governs; exclusive B2B forum: Handelsgericht Wien.\n"
+        "  - Durable local copy: ${MOP_LICENSE_FILE}\n"
+        "  - Direct license URL: ${MOP_LICENSE_URL}\n\n"
+        "  To review, retain, and affirmatively accept License v2.0, re-run CMake:\n"
         "      cmake -B build -DMOP_ACCEPT_LICENSE=ON\n"
         "==============================================================================\n"
     )
 else()
-    message(STATUS "[LEGAL] Licensee has affirmatively accepted the MOP Simulator Proprietary Source-Available License (./LICENSE).")
+    message(STATUS "[LEGAL] Licensee accepted MOP Simulator License v2.0 (${MOP_LICENSE_FILE} | ${MOP_LICENSE_URL}).")
+    message(STATUS "[LEGAL] Scope: Personal non-commercial evaluation only; B2B forum: Handelsgericht Wien (SHA-256 verified).")
 endif()
 
 
