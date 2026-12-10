@@ -40,6 +40,7 @@ jobs:
           }
 
           REQUIRED_NOTICE = "PROPRIETARY SOURCE-AVAILABLE SOFTWARE — NOT OPEN SOURCE."
+          STALE_NOTICE = "90c UrhG"
 
           violations = []
           scanned_count = 0
@@ -58,7 +59,7 @@ jobs:
                       try:
                           with open(filepath, 'r', encoding='utf-8', errors='ignore') as handle:
                               sample = handle.read(1500)
-                              if REQUIRED_NOTICE not in sample:
+                              if REQUIRED_NOTICE not in sample or STALE_NOTICE in sample:
                                   violations.append(filepath)
                       except Exception as error:
                           violations.append(str(filepath) + " (Read Error: " + str(error) + ")")

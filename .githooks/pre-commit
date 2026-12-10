@@ -33,6 +33,7 @@ IGNORED = {
     'asset_sample', 'database', 'models', 'pdfs', 'vendor', 'nlohmann'
 }
 REQUIRED = "PROPRIETARY SOURCE-AVAILABLE SOFTWARE — NOT OPEN SOURCE."
+STALE_NOTICE = "90c UrhG"
 
 violations = []
 for f in files:
@@ -42,7 +43,8 @@ for f in files:
     ext = os.path.splitext(f)[1].lower()
     if ext in EXTENSIONS and os.path.exists(f):
         with open(f, 'r', encoding='utf-8', errors='ignore') as handle:
-            if REQUIRED not in handle.read(1500):
+            sample = handle.read(1500)
+            if REQUIRED not in sample or STALE_NOTICE in sample:
                 violations.append(f)
 
 if violations:

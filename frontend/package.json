@@ -1,24 +1,24 @@
 {
-  "license": "LicenseRef-MopSimulator-Proprietary-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "name": "mop-simulator-frontend",
   "version": "3.5.0",
   "private": true,
   "scripts": {
-  "license": "LicenseRef-MopSimulator-Proprietary-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
-  "license": "LicenseRef-MopSimulator-Proprietary-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "lucide-react": "^1.33.0",
     "next": "16.3.1",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
-  "license": "LicenseRef-MopSimulator-Proprietary-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "@tailwindcss/postcss": "^4",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
