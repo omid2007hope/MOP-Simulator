@@ -23,11 +23,14 @@ module.exports = async function connectMongoDB() {
 		throw new Error('MongoDB URI missing. Set MongoDB in .env');
 	}
 
-	if (process.env.MongoDB.startsWith('mongodb+srv://')) {
+	if (process.env.MongoDB.trim().startsWith('mongodb+srv://')) {
 		dns.setServers(['1.1.1.1', '8.8.8.8']);
+		if (dns.promises && dns.promises.setServers) {
+			dns.promises.setServers(['1.1.1.1', '8.8.8.8']);
+		}
 	}
 
-	await mongoose.connect(process.env.MongoDB);
+	await mongoose.connect(process.env.MongoDB.trim());
 	console.log('MongoDB connected');
 	return mongoose.connection;
 };
