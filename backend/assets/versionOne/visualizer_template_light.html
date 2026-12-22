@@ -189,6 +189,9 @@
             <span id="hud-mach" class="mono text-[10px] text-slate-400 font-semibold">
               M 0.00
             </span>
+            <span id="hud-timescale" class="mono text-[9px] text-amber-300/90 font-semibold">
+              1:1 REALTIME
+            </span>
           </div>
         </div>
 
@@ -524,11 +527,13 @@
       let boomRingGrowthRate = 15.0;
       let lastCraterDepth = -1;
       let peakScenarioVelocity = 1000;
+      let dropXOffsets = [];
 
       // Telemetry Graph
       let telemetryChart = null;
       let chartDataTime = [];
       let chartDataVel = [];
+      let chartDataStress = [];
       let lastChartUpdate = 0;
 
       // Web Audio Synthesizer
@@ -1537,17 +1542,27 @@
             axisLabel: { color: "#64748b", fontSize: 8 },
             axisTick: { show: false },
           },
-          yAxis: {
-            type: "value",
-            min: 0,
-            splitNumber: 3,
-            splitLine: { lineStyle: { color: "rgba(51, 65, 85, 0.35)" } },
-            axisLabel: { color: "#64748b", fontSize: 8 },
-          },
+          yAxis: [
+            {
+              type: "value",
+              min: 0,
+              splitNumber: 3,
+              splitLine: { lineStyle: { color: "rgba(51, 65, 85, 0.35)" } },
+              axisLabel: { color: "#64748b", fontSize: 8 },
+            },
+            {
+              type: "value",
+              min: 0,
+              splitNumber: 3,
+              splitLine: { show: false },
+              axisLabel: { color: "#f97316", fontSize: 8 },
+            },
+          ],
           series: [
             {
-              name: "Velocity",
+              name: "Velocity (m/s)",
               type: "line",
+              yAxisIndex: 0,
               smooth: true,
               symbol: "none",
               lineStyle: { width: 2, color: "#38bdf8" },
@@ -1559,6 +1574,15 @@
               },
               data: chartDataVel,
             },
+            {
+              name: "Stress (GPa)",
+              type: "line",
+              yAxisIndex: 1,
+              smooth: true,
+              symbol: "none",
+              lineStyle: { width: 1.5, color: "#f97316" },
+              data: chartDataStress,
+            },
           ],
         });
       }
@@ -1567,7 +1591,7 @@
         if (!telemetryChart) return;
         telemetryChart.setOption({
           xAxis: { data: chartDataTime },
-          series: [{ data: chartDataVel }],
+          series: [{ data: chartDataVel }, { data: chartDataStress }],
         });
       }
 
@@ -1637,14 +1661,17 @@
             : "text-cyan-300 font-bold text-xs truncate";
         }
 
-        // Throttled chart push
+        // Throttled chart push (velocity + per-frame bending/shock stress in GPa)
         const now = performance.now();
         if (now - lastChartUpdate > 85) {
           chartDataTime.push(frame.t !== undefined ? frame.t.toFixed(2) + "s" : "");
           chartDataVel.push(Number(vel.toFixed(1)));
+          const stressGPa = Math.max(frame.mbs || 0, frame.ps || 0) / 1e9;
+          chartDataStress.push(Number(stressGPa.toFixed(3)));
           if (chartDataTime.length > 90) {
             chartDataTime.shift();
             chartDataVel.shift();
+            chartDataStress.shift();
           }
           updateChart();
           lastChartUpdate = now;
@@ -1781,6 +1808,23 @@
           }
         }
 
+        // Pre-integrate horizontal trajectory X from C++ cvx so oblique drops land at x = 0
+        dropXOffsets = [];
+        if (currentData.drop_frames && currentData.drop_frames.length > 0) {
+          const dfs = currentData.drop_frames;
+          let xAcc = 0;
+          dropXOffsets.push(0);
+          for (let i = 1; i < dfs.length; i++) {
+            const dtStep = Math.max(0, dfs[i].t - dfs[i - 1].t);
+            const avgVx = 0.5 * ((dfs[i - 1].cvx || 0) + (dfs[i].cvx || 0));
+            xAcc += avgVx * dtStep;
+            dropXOffsets.push(xAcc);
+          }
+          for (let i = 0; i < dropXOffsets.length; i++) {
+            dropXOffsets[i] -= xAcc;
+          }
+        }
+
         // Raise camera zoom limit dynamically for high-altitude drops
         controls.maxDistance = Math.max(600, maxAlt * 1.4 + 200);
 
@@ -1829,12 +1873,16 @@
         );
         airGroup.add(ambientDustParticles);
 
-        // Geological Target Strata with procedural textures & labels
+        // Geological Target Strata at true 1:1 thickness (no artificial clamping)
         let currentY = 0;
         if (currentData.target_layers && currentData.target_layers.length > 0) {
           currentData.target_layers.forEach((layer) => {
-            const thickness = Math.max(2, Math.min(80, layer.thickness));
-            const blockGeom = new THREE.BoxGeometry(34, thickness - 0.08, 34);
+            const thickness = Math.max(0.05, layer.thickness);
+            const blockGeom = new THREE.BoxGeometry(
+              34,
+              Math.max(0.04, thickness - Math.min(0.08, thickness * 0.1)),
+              34,
+            );
 
             let baseHex = "#334155";
             let speckleHex = "#94a3b8";
@@ -1899,8 +1947,10 @@
         // Reset Chart
         chartDataTime = [];
         chartDataVel = [];
+        chartDataStress = [];
         updateChart();
         lastChartUpdate = 0;
+        document.getElementById("hud-timescale").innerText = "1:1 REALTIME";
 
         // Glowing Molten Crater / Penetration Tunnel
         const craterMat = new THREE.MeshStandardMaterial({
@@ -1936,7 +1986,8 @@
         }
 
         projectile.scale.set(1, 1, 1);
-        projectile.position.set(0, maxAlt > 0 ? maxAlt : 50, 0);
+        const startX = dropXOffsets.length > 0 ? dropXOffsets[0] : 0;
+        projectile.position.set(startX, maxAlt > 0 ? maxAlt : 50, 0);
         projectile.rotation.set(0, 0, Math.PI / 2.0);
         projectile.visible = true;
 
@@ -2016,6 +2067,12 @@
               ? THREE.MathUtils.lerp(f0.aoa_deg, f1.aoa_deg, factor)
               : undefined,
           pr: f0.pr !== undefined ? THREE.MathUtils.lerp(f0.pr, f1.pr, factor) : undefined,
+          mbs: f0.mbs !== undefined ? THREE.MathUtils.lerp(f0.mbs, f1.mbs, factor) : undefined,
+          ps: f0.ps !== undefined ? THREE.MathUtils.lerp(f0.ps, f1.ps, factor) : undefined,
+          x_interp:
+            frames === currentData.drop_frames && dropXOffsets.length === frames.length
+              ? THREE.MathUtils.lerp(dropXOffsets[idx - 1], dropXOffsets[idx], factor)
+              : 0,
           sb: factor < 0.5 ? f0.sb : f1.sb,
           e: factor < 0.5 ? f0.e : f1.e,
         };
@@ -2077,7 +2134,10 @@
 
             if (simTime < maxTime) {
               const frame = getInterpolatedFrame(dropFrames, simTime);
+              projectile.position.x = frame.x_interp || 0;
               projectile.position.y = frame.y;
+              document.getElementById("hud-timescale").innerText =
+                simSpeedMultiplier.toFixed(1) + "x REALTIME";
               appendTrailPoint(
                 projectile.position.x,
                 projectile.position.y,
@@ -2177,6 +2237,12 @@
               const penEnd = penFrames[penFrames.length - 1].t;
               const penDuration = penEnd - penStart;
               const overrideTimeScale = penDuration > 0 ? penDuration / 5.0 : 1.0;
+              const slowMoRatio =
+                overrideTimeScale > 0
+                  ? Math.round(1.0 / (overrideTimeScale * simSpeedMultiplier))
+                  : 1;
+              document.getElementById("hud-timescale").innerText =
+                slowMoRatio > 1 ? `1:${slowMoRatio} SLOW-MO` : "1:1 REALTIME";
               simTime += dt * overrideTimeScale * simSpeedMultiplier;
 
               if (simTime < penEnd) {

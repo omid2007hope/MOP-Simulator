@@ -64,12 +64,7 @@ AngleSimulationResult ImpactSimulator::angleSimulation(double altitude,
 						       double bomber_liftCurveSlope,
 						       double bomber_wingArea) {
 
-	// Enforce stationary release for vertical free-fall (90 or -90 degrees).
-	// A vertical drop implies the bomb was not carried by a forward-moving bomber.
-	if (std::abs(std::abs(flightPathAngle) - 90.0) < 0.1) {
-		velocity = 0.0;
-	}
-
+	// Preserve user-supplied initial velocity (a vertical drop from rest passes velocity = 0.0).
 	AtmosphereState atmos = EnvironmentPhysics::standardAtmosphere(altitude / 3.28084, cons);
 
 	double fpa_rad = flightPathAngle * cons.PI / 180.0;
@@ -347,7 +342,8 @@ ShockWaveIgnitionResult ImpactSimulator::shockWaveIgnition(
 	shock.kinetic_energy = 0.5 * proj.total_mass * std::pow(impactVelocity, 2);
 
 	if (proj.explosive_mass > 0.0 && proj.explosive_critical_energy > 0.0) {
-		if (shock_energy >= proj.explosive_critical_energy) {
+		const double ratio = shock_energy / proj.explosive_critical_energy;
+		if (ratio >= 1.0) {
 			shock.casing_failure = true;
 			shock.explosive_charge_survives = false;
 			shock.premature_detonation = true;
@@ -356,6 +352,10 @@ ShockWaveIgnitionResult ImpactSimulator::shockWaveIgnition(
 			shock.outcome_summary =
 				"Premature detonation triggered by Hugoniot impact shock.";
 			shock.actual_penetration_depth = 0.0;
+		} else {
+			// Continuous Weibull-style initiation probability below critical threshold
+			shock.shock_damage_prob_percent =
+				std::clamp(100.0 * std::pow(std::max(0.0, ratio), 3.0), 0.0, 99.9);
 		}
 	}
 
@@ -419,11 +419,12 @@ PostPenetrationCraterProfilingResult ImpactSimulator::postPenetrationCraterProfi
 	PPCPR.explosive_mass = proj.explosive_mass;
 	if (PPCPR.is_kinetic_rod) {
 		PPCPR.explosion_scale = 1.0;
-		PPCPR.crater_wide_radius = proj.diameter * 2.0;
+		PPCPR.crater_wide_radius = std::max(0.5, proj.diameter * 2.0);
 	} else {
 		PPCPR.explosion_scale = std::max(5.0, std::min(50.0, proj.explosive_mass / 50.0));
-		PPCPR.crater_wide_radius =
-			std::min(20.0, std::max(4.5, proj.explosive_mass / 100.0));
+		// Hopkinson-Cranz cube-root scaling: R_c = k * W^(1/3)
+		PPCPR.crater_wide_radius = std::clamp(
+			0.75 * std::cbrt(std::max(1.0, proj.explosive_mass)), 2.0, 25.0);
 	}
 	PPCPR.crater_narrow_radius = proj.diameter / 2.0;
 	PPCPR.camera_shake_magnitude = std::min(1.5, kineticEnergy / 1e9);
@@ -458,12 +459,13 @@ ThermalMassAblationResult ImpactSimulator::thermalMassAblation(bool erosionActiv
 		}
 	} else {
 		currentLength = std::max(0.0, currentLength);
-		double effective_linear_density = proj.total_mass / proj.length;
+		const double safeInitLen = std::max(0.01, proj.length);
+		double effective_linear_density = proj.total_mass / safeInitLen;
 		currentMass = effective_linear_density * currentLength;
 		TMA.final_rod_length = currentLength;
-		TMA.erosion_length_lost = proj.length - currentLength;
+		TMA.erosion_length_lost = safeInitLen - currentLength;
 
-		if (currentLength < 0.05 * proj.length) {
+		if (currentLength < 0.05 * safeInitLen) {
 			TMA.casing_failure = true;
 			TMA.regime = "Hypervelocity Erosion Burnout";
 			TMA.outcome_summary =
@@ -559,7 +561,11 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 
 	double max_dynamic_pressure = 0.0;
 	bool erosion_active = false;
-	double bar_wave_speed = std::sqrt(proj.elastic_modulus / proj.casing_density);
+	const double safeCasingDensity = proj.casing_density > 0.0 ? proj.casing_density : 7850.0;
+	const double safeElasticMod = proj.elastic_modulus > 0.0 ? proj.elastic_modulus : 200.0e9;
+	const double safeSpecificHeat = proj.specific_heat > 0.0 ? proj.specific_heat : 460.0;
+	const double safeInitLength = std::max(0.01, proj.length);
+	double bar_wave_speed = std::sqrt(safeElasticMod / safeCasingDensity);
 	res.bar_wave_speed = bar_wave_speed;
 
 	double initial_shaft_depth = 0.0;
@@ -618,15 +624,41 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 	const double groundSpeedOfSound = EnvironmentPhysics::standardAtmosphere(0.0, cons).speed_of_sound_ms;
 	res.mach_number = current_velocity / groundSpeedOfSound;
 
-	double rho_t = target.layers.empty() ? 2500.0 : target.layers[0].density;
-	double rho_p = proj.casing_density > 0 ? proj.casing_density : 7800.0;
-	double Up = current_velocity / (1.0 + std::sqrt(rho_t / rho_p));
-	double c0 = proj.hugoniot_c0 > 0 ? proj.hugoniot_c0 : 4570.0;
-	double s_coef = proj.hugoniot_s > 0 ? proj.hugoniot_s : 1.49;
-	double Us = c0 + s_coef * Up;
-	double P_shock = rho_p * Us * Up;
-	double wall_thick = proj.casing_wall_thickness > 0 ? proj.casing_wall_thickness : 0.05;
-	double tau = (2.0 * wall_thick) / c0;
+	// Exact 1D Rankine-Hugoniot impedance matching between projectile and target surface layer:
+	//   rho_p * (c0_p + s_p * (v - Up)) * (v - Up) = rho_t * (c0_t + s_t * Up) * Up
+	double rho_t = target.layers.empty() ? 2500.0 : std::max(1.0, target.layers[0].density);
+	double rho_p = safeCasingDensity;
+	double c0_p = proj.hugoniot_c0 > 0.0 ? proj.hugoniot_c0 : 4570.0;
+	double s_p = proj.hugoniot_s > 0.0 ? proj.hugoniot_s : 1.49;
+	double c0_t = (!target.layers.empty() && target.layers[0].hugoniot_c0 > 0.0)
+			      ? target.layers[0].hugoniot_c0
+			      : 3200.0;
+	double s_t = (!target.layers.empty() && target.layers[0].hugoniot_s > 0.0)
+			     ? target.layers[0].hugoniot_s
+			     : 1.9;
+
+	double rhA = rho_t * s_t - rho_p * s_p;
+	double rhB = rho_t * c0_t + rho_p * c0_p + 2.0 * rho_p * s_p * current_velocity;
+	double rhC = -rho_p * (c0_p * current_velocity + s_p * current_velocity * current_velocity);
+	double Up = 0.0;
+	if (std::fabs(rhA) < 1.0e-9) {
+		Up = (std::fabs(rhB) > 1.0e-9) ? std::clamp(-rhC / rhB, 0.0, current_velocity) : 0.0;
+	} else {
+		double disc = std::max(0.0, rhB * rhB - 4.0 * rhA * rhC);
+		double r1 = (-rhB + std::sqrt(disc)) / (2.0 * rhA);
+		double r2 = (-rhB - std::sqrt(disc)) / (2.0 * rhA);
+		if (r1 >= 0.0 && r1 <= current_velocity) {
+			Up = r1;
+		} else if (r2 >= 0.0 && r2 <= current_velocity) {
+			Up = r2;
+		} else {
+			Up = current_velocity / (1.0 + std::sqrt(rho_t / rho_p));
+		}
+	}
+	double Us = c0_t + s_t * Up;
+	double P_shock = rho_t * Us * Up;
+	double wall_thick = proj.casing_wall_thickness > 0.0 ? proj.casing_wall_thickness : 0.05;
+	double tau = (2.0 * wall_thick) / c0_p;
 
 	ShockWaveIgnitionResult walkerWasley =
 		shockWaveIgnition(current_velocity, impact_velocity, rho_t, P_shock, tau);
@@ -637,6 +669,7 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 	res.shock_pulse_duration_us = walkerWasley.shock_pulse_duration_us;
 	res.velocity = walkerWasley.velocity;
 	res.kinetic_energy = walkerWasley.kinetic_energy;
+	res.shock_damage_prob_percent = walkerWasley.shock_damage_prob_percent;
 
 	double transmitted_pressure = walkerWasley.transmitted_pressure;
 	double shock_energy = walkerWasley.shock_energy;
@@ -654,6 +687,14 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 
 
 	double t = 0.0;
+	bool target_perforated = false;
+	double last_acceleration = 0.0;
+	double last_dynamic_pressure = max_dynamic_pressure;
+	double last_asymmetric_force = 0.0;
+	double last_bending_moment = 0.0;
+	double last_max_bending_stress = 0.0;
+	double last_base_strength = 35.0e6;
+	double last_base_density = rho_t;
 
 	struct PenDeriv {
 		double dv = 0.0;
@@ -670,6 +711,7 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 		}
 
 		if (current_layer_idx >= target.layers.size()) {
+			target_perforated = true;
 			res.regime = "Target Perforated";
 			res.outcome_summary = "Projectile completely pierced all target layers.";
 			break;
@@ -743,7 +785,6 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 			double vSq = v * v;
 			double strain_rate = std::fabs(v) / std::max(0.01, proj.diameter);
 			double dif = EnvironmentPhysics::computeDIF(strain_rate, baseStrength);
-			res.dynamic_increase_factor = dif;
 			double effective_strength = baseStrength * dif;
 
 			// Thermal softening (Johnson-Cook inspired):
@@ -794,16 +835,16 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 
 				double heat_rate =
 					(axialForce * cons.frictionFactor) * std::fabs(v);
-				d.dT = heat_rate / (safeMass * proj.specific_heat);
+				d.dT = heat_rate / (safeMass * safeSpecificHeat);
 			} else {
 				double u = EnvironmentPhysics::solveInterfaceVelocity(
 					v,
-					proj.casing_density,
+					safeCasingDensity,
 					baseDensity,
 					softened_yield,
 					effective_strength);
 				double Le = std::max(0.01, L);
-				d.dv = -(softened_yield / (proj.casing_density * Le)) *
+				d.dv = -(softened_yield / (safeCasingDensity * Le)) *
 					       (1.0 + (v - u) / bar_wave_speed) +
 				       gravity_component;
 				d.dz = u * std::cos(theta);
@@ -814,7 +855,7 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 				double heat_partition_fraction =
 					0.05; // 5% of energy conducts into the rod
 				d.dT = (erosion_heat_rate * heat_partition_fraction) /
-				       (safeMass * proj.specific_heat);
+				       (safeMass * safeSpecificHeat);
 			}
 
 			if (v > 0.1) {
@@ -826,7 +867,7 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 
 		auto get_mass = [&](double L_eval) {
 			return erosion_active
-				       ? (proj.total_mass / proj.length) * std::max(0.0, L_eval)
+				       ? (proj.total_mass / safeInitLength) * std::max(0.0, L_eval)
 				       : current_mass;
 		};
 
@@ -856,6 +897,13 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 					 get_mass(current_length + dt * k3.dL));
 
 		double acceleration = k1.dv;
+		last_acceleration = acceleration;
+		last_dynamic_pressure = dynamic_pressure;
+		last_asymmetric_force = asymmetric_force;
+		last_bending_moment = bending_moment;
+		last_max_bending_stress = max_bending_stress;
+		last_base_strength = baseStrength;
+		last_base_density = baseDensity;
 
 		current_velocity += (dt / 6.0) * (k1.dv + 2 * k2.dv + 2 * k3.dv + k4.dv);
 		current_depth += (dt / 6.0) * (k1.dz + 2 * k2.dz + 2 * k3.dz + k4.dz);
@@ -863,6 +911,12 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 			(dt / 6.0) * (k1.dtheta + 2 * k2.dtheta + 2 * k3.dtheta + k4.dtheta);
 		current_temperature += (dt / 6.0) * (k1.dT + 2 * k2.dT + 2 * k3.dT + k4.dT);
 		current_length += (dt / 6.0) * (k1.dL + 2 * k2.dL + 2 * k3.dL + k4.dL);
+
+		// Compute accepted-state DIF outside RK4 trial stages
+		const double acceptedStrainRate =
+			std::fabs(current_velocity) / std::max(0.01, proj.diameter);
+		res.dynamic_increase_factor =
+			EnvironmentPhysics::computeDIF(acceptedStrainRate, baseStrength);
 
 		// !
 		// !
@@ -935,6 +989,40 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 			break;
 	}
 
+	// Always append final terminal penetration frame so pen_frames.back().y == actual_penetration_depth
+	if (res.penetration_frames.empty() ||
+	    std::fabs(res.penetration_frames.back().depth - current_depth) > 1.0e-6) {
+		FramePackPayload finalPayload = {t,
+						 current_depth,
+						 std::max(0.0, current_velocity),
+						 groundSpeedOfSound,
+						 last_dynamic_pressure,
+						 last_acceleration,
+						 current_temperature,
+						 erosion_active,
+						 res.dynamic_increase_factor,
+						 current_length,
+						 obliquity_radians,
+						 Up,
+						 Us,
+						 P_shock,
+						 transmitted_pressure,
+						 shock_energy,
+						 last_asymmetric_force,
+						 last_bending_moment,
+						 last_max_bending_stress,
+						 last_base_strength,
+						 last_base_density,
+						 current_mass};
+		res.penetration_frames.push_back(buildPenetrationFrame(finalPayload));
+	}
+
+	if (current_depth >= fullDepth && !res.casing_failure) {
+		target_perforated = true;
+		res.regime = "Target Perforated";
+		res.outcome_summary = "Projectile completely pierced all target layers.";
+	}
+
 	if (current_velocity <= 0.0) {
 		std::string final_layer = current_layer_idx < target.layers.size()
 						  ? target.layers[current_layer_idx].material_name
@@ -959,13 +1047,15 @@ void ImpactSimulator::simulateGroundPenetration(const ImpactScenario& scenario,
 	res.dynamic_pressure = PPCP.dynamic_pressure;
 	res.hydro_penetration = PPCP.hydro_penetration;
 	res.is_kinetic_rod = PPCP.is_kinetic_rod;
-	if (!PPCP.regime.empty()) {
+	if (!target_perforated && !PPCP.regime.empty()) {
 		res.regime = PPCP.regime;
 	}
-	if (!PPCP.outcome_summary.empty()) {
+	if (!target_perforated && !PPCP.outcome_summary.empty()) {
 		res.outcome_summary = PPCP.outcome_summary;
 	}
-	res.shock_damage_prob_percent = PPCP.shock_damage_prob_percent;
+	if (PPCP.is_kinetic_rod) {
+		res.shock_damage_prob_percent = 0.0;
+	}
 	res.explosive_charge_survives = PPCP.explosive_charge_survives;
 	res.premature_detonation = PPCP.premature_detonation;
 	res.explosive_mass = PPCP.explosive_mass;

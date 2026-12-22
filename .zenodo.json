@@ -1,0 +1,23 @@
+{
+  "title": "MOP Simulator: Computational Framework for Multi-Phase Impact Dynamics and Terminal Ballistics in Reinforced Geomaterials",
+  "description": "<p>MOP Simulator (V4.0.0) — A C++20/23 terminal ballistics and multi-phase penetration simulation framework coupled with a Node.js automation pipeline, MongoDB telemetry persistence, and a 1:1 Three.js WebGL visualizer. Distributed under the MOP Simulator Proprietary Source-Available License v2.0 (LicenseRef-MopSimulator-Proprietary-2.0); see the root LICENSE file for full terms.</p>",
+  "version": "4.0.0",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Teimory, Omid",
+      "orcid": "0009-0006-2568-5853"
+    }
+  ],
+  "access_right": "open",
+  "license": "other-closed",
+  "keywords": [
+    "Terminal Ballistics",
+    "Computational Mechanics",
+    "C++",
+    "Kinetic Impact",
+    "Hydrodynamic Erosion",
+    "Rankine-Hugoniot",
+    "WebGL Scientific Visualization"
+  ]
+}

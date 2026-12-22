@@ -23,6 +23,8 @@
 
 
 
+inline constexpr const char* MOP_SIM_VERSION = "4.0.0";
+
 // Forensic Canary Trap: Cryptographic provenance watermark (0x5445494D4F5259 = "TEIMORY")
 inline constexpr const char canary_forensic_fingerprint[] =
     "MOP-CANARY-0x5445494D4F5259-2026-OMID-TEIMORY";

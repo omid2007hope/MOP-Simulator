@@ -27,7 +27,26 @@ class SimulationRunner {
      * @param {Object} metadata - { research_title, session_id, rawDataset_id }
      * @returns {Promise<number>} - Resolves with the total number of frames saved.
      */
+    _validateConfig(config) {
+        if (!config || typeof config !== 'object') {
+            throw new Error('Invalid simulation config: expected object');
+        }
+        if (config.Projectile) {
+            const p = config.Projectile;
+            if (p.total_mass > 0 && p.explosive_mass > p.total_mass) {
+                console.warn('[SimulationRunner] Clamping explosive_mass to total_mass');
+                p.explosive_mass = p.total_mass;
+            }
+        }
+        if (!Array.isArray(config.Scenarios) || config.Scenarios.length === 0) {
+            if (!config.Scenario) {
+                throw new Error('Invalid simulation config: missing Scenarios array');
+            }
+        }
+    }
+
     async runSimulation(config, metadata) {
+        this._validateConfig(config);
         // Create temporary config file
         const tmpId = crypto.randomBytes(8).toString('hex');
         const tmpConfigPath = path.join(os.tmpdir(), `mop_sim_config_${tmpId}.json`);
@@ -92,7 +111,7 @@ class SimulationRunner {
                                     chunk = [];
                                 }
                             } catch (e) {
-                                console.warn(`[SimulationRunner] Malformed JSON line skipped`);
+                                console.warn(`[SimulationRunner] Malformed JSON line skipped (${e.message}): ${line.slice(0, 120)}`);
                             }
                         }
                     }

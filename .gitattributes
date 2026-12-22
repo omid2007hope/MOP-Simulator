@@ -1,1 +1,12 @@
 LICENSE text eol=lf
+
+# Exclude build artifacts, binaries, secrets, and scratch files from Zenodo/GitHub release archives
+backend/build/ export-ignore
+backend/bin/ export-ignore
+backend/3d_visualizer.html export-ignore
+backend/temp* export-ignore
+backend/sim_output.txt export-ignore
+**/.env export-ignore
+**/node_modules/ export-ignore
+.vscode/ export-ignore
+.githooks/ export-ignore

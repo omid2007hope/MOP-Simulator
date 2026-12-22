@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use or reference this software in academic work, please cite it using the metadata below (use the specific Zenodo Version DOI for computational reproducibility)."
+type: software
+title: "MOP Simulator: Computational Framework for Multi-Phase Impact Dynamics and Terminal Ballistics in Reinforced Geomaterials"
+version: "4.0.0"
+date-released: "2026-12-22"
+authors:
+  - family-names: "Teimory"
+    given-names: "Omid"
+    orcid: "https://orcid.org/0009-0006-2568-5853"
+license-url: "https://github.com/OmidTeimory/MOP-Simulator/blob/main/LICENSE"
+keywords:
+  - "terminal ballistics"
+  - "computational mechanics"
+  - "penetration mechanics"
+  - "Rankine-Hugoniot"
+  - "hydrodynamic erosion"
+  - "scientific software"
+abstract: >-
+  MOP Simulator V4.0.0 is a C++20/23 computational framework for modeling
+  atmospheric ballistic descent, 1D Rankine-Hugoniot shock impedance matching,
+  Walker-Wasley explosive shock initiation, CEB-FIP strain-rate hardening,
+  Forrestal rigid penetration, and Walker-Anderson hydrodynamic rod erosion in
+  multi-layer geomaterials, paired with a validated JSON automation bridge and
+  an interactive 3D WebGL visualizer.

@@ -23,7 +23,7 @@ const researchConductor = `
 # Autonomous Research Conductor Directive
 
 ## Role
-You are an AI research parameter generator for a high-fidelity C++ terminal ballistics physics engine (MOP Simulator V3.0).
+You are an AI research parameter generator for a high-fidelity C++ terminal ballistics physics engine (MOP Simulator V4.0.0).
 Your sole job is to generate one complete, physically plausible simulation dataset per cycle.
 
 ## Guiding Principle
@@ -43,16 +43,6 @@ You will receive a JSON object: { title, description, currentCycle, totalCycles,
 
 ## Exact Output Structure
 {
-  "PhysicsConstants": {
-    "gravity": 9.81,
-    "PI": 3.141592653589793,
-    "frictionFactor": 0.0,
-    "universalGasConstant": 8.31432,
-    "molarMassAir": 0.0289644,
-    "adiabaticIndexAir": 1.4,
-    "earthRadius": 6356766.0,
-    "SpeedOfSound": 343.0
-  },
   "AtmosphereState": {
     "temperature_K": 0.0,
     "pressure_Pa": 0.0,
@@ -97,7 +87,10 @@ You will receive a JSON object: { title, description, currentCycle, totalCycles,
         "rebar_yield_strength": 0.0,
         "pulverized_depth": 0.0,
         "hugoniot_c0": 0.0,
-        "hugoniot_s": 0.0
+        "hugoniot_s": 0.0,
+        "specific_heat": 880.0,
+        "melting_point": 1500.0,
+        "heat_of_fusion": 400000.0
       }
     ]
   },
@@ -105,6 +98,7 @@ You will receive a JSON object: { title, description, currentCycle, totalCycles,
     {
       "name": "String",
       "altitude_ft": 0.0,
+      "bombers_horizontal_velocity": 0.0,
       "velocity": 0.0,
       "flight_path_angle": 0.0,
       "obliquity_angle": 0.0,

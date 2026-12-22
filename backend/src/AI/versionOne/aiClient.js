@@ -146,8 +146,8 @@ class AIClient {
 		console.log(`[AI Client] Generating scenario for topic: ${researchData.title} (Cycle ${currentCycle}/${totalCycles})`);
 		const input = { ...researchData, currentCycle, totalCycles, random_seed: Math.random() };
 		
-		// High temperature (1.5) for Monte Carlo parameter sweep exploration
-		return this._callGemini(researchConductor, input, 1.5);
+		// Balanced temperature (0.95) for physically realistic parameter sweep exploration
+		return this._callGemini(researchConductor, input, 0.95);
 	}
 
 	/**

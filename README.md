@@ -31,7 +31,7 @@ See the [LICENSE](./LICENSE) file for the full legally binding agreement. Unauth
  \_________________________________________________________________________________________/
 ```
 
-# MOP Simulator V3.5.0 - Autonomous AI Penetration Research Platform
+# MOP Simulator V4.0.0 - Autonomous AI Penetration Research Platform
 
 // Copyright (c) 2026 Omid Teimory. All Rights Reserved
 
@@ -41,9 +41,9 @@ See the [LICENSE](./LICENSE) file for the full legally binding agreement. Unauth
 ![MongoDB](https://img.shields.io/badge/MongoDB-Persisted-yellow.svg)
 ![AI Powered](https://img.shields.io/badge/AI-Autonomous_Research-purple.svg)
 ![License](https://img.shields.io/badge/License-Proprietary-red.svg)
-![Physics](https://img.shields.io/badge/Physics-100%25%20Validated-orange.svg)
+![Physics](https://img.shields.io/badge/Physics-Semi--Empirical_1D%2F2D-orange.svg)
 
-**MOP Simulator V3.5.0** has evolved from a standalone native binary into a **full-stack autonomous AI research platform**. It tightly couples a high-performance C++23 terminal ballistics simulation engine with a Node.js/Express backend API, Google Gemini AI integration, and a modern Next.js 16 Web UI.
+**MOP Simulator V4.0.0** is a **full-stack computational terminal ballistics software platform** coupling a C++20/23 physics kernel with a validated Node.js/Express automation pipeline, MongoDB telemetry persistence, Google Gemini parameter sweep integration, and a 1:1 Three.js WebGL visualizer.
 
 The platform is designed to autonomously hypothesize target geometries, execute massive multi-scenario penetrations (e.g., GBU-57 MOP, BLU-109, Orbital Kinetic Strikes), stream and aggregate telemetry to a MongoDB database, and automatically synthesize the findings into peer-reviewed-quality academic research articles.
 

@@ -25,6 +25,30 @@
 namespace TelemetryExporter {
 
 
+static std::string escapeJSON(const std::string& s) {
+	std::string res;
+	res.reserve(s.size() + 8);
+	for (char c : s) {
+		if (c == '"')
+			res += "\\\"";
+		else if (c == '\\')
+			res += "\\\\";
+		else if (c == '\b')
+			res += "\\b";
+		else if (c == '\f')
+			res += "\\f";
+		else if (c == '\n')
+			res += "\\n";
+		else if (c == '\r')
+			res += "\\r";
+		else if (c == '\t')
+			res += "\\t";
+		else
+			res += c;
+	}
+	return res;
+}
+
 // ! ============================================================
 // ! Single source of truth — all fields in one place.
 // ! printReport() and generateHtml3DVisualizer() both call this.
@@ -116,7 +140,7 @@ std::string serializeResultToJson(const SimulationResult& r,
 		ss << "[";
 		for (size_t k = 0; k < layers.size(); ++k) {
 			const auto& lay = layers[k];
-			ss << "{\"name\":\"" << lay.material_name << "\""
+			ss << "{\"name\":\"" << escapeJSON(lay.material_name) << "\""
 			   << ",\"thickness\":" << lay.thickness
 			   << ",\"density\":" << lay.density
 			   << ",\"compressive_strength\":" << lay.compressive_strength
@@ -125,6 +149,9 @@ std::string serializeResultToJson(const SimulationResult& r,
 			   << ",\"pulverized_depth\":" << lay.pulverized_depth
 			   << ",\"hugoniot_c0\":" << lay.hugoniot_c0
 			   << ",\"hugoniot_s\":" << lay.hugoniot_s
+			   << ",\"specific_heat\":" << lay.specific_heat
+			   << ",\"melting_point\":" << lay.melting_point
+			   << ",\"heat_of_fusion\":" << lay.heat_of_fusion
 			   << "}";
 			if (k + 1 < layers.size()) ss << ",";
 		}
@@ -148,17 +175,17 @@ std::string serializeResultToJson(const SimulationResult& r,
 	std::ostringstream j;
 	j << "{"
 	  // Core result
-	  << "\"name\":\"" << r.scenario_name << "\""
+	  << "\"name\":\"" << escapeJSON(r.scenario_name) << "\""
 	  << ",\"bombers_horizontal_velocity\":" << r.bombers_horizontal_velocity
 	  << ",\"velocity\":" << r.velocity
 	  << ",\"mach\":" << r.mach_number
 	  << ",\"energy\":" << (r.kinetic_energy / 1e9)
 	  << ",\"exp_survives\":" << (r.explosive_charge_survives ? "true" : "false")
 	  << ",\"is_kinetic\":" << (r.is_kinetic_rod ? "true" : "false")
-	  << ",\"regime\":\"" << r.regime << "\""
-	  << ",\"summary\":\"" << r.outcome_summary << "\""
+	  << ",\"regime\":\"" << escapeJSON(r.regime) << "\""
+	  << ",\"summary\":\"" << escapeJSON(r.outcome_summary) << "\""
 	  // Projectile
-	  << ",\"proj_name\":\"" << proj.name << "\""
+	  << ",\"proj_name\":\"" << escapeJSON(proj.name) << "\""
 	  << ",\"proj_length\":" << proj.length
 	  << ",\"proj_diameter\":" << proj.diameter
 	  << ",\"proj_total_mass\":" << proj.total_mass
@@ -175,7 +202,7 @@ std::string serializeResultToJson(const SimulationResult& r,
 	  << ",\"proj_melting_point\":" << proj.melting_point
 	  << ",\"proj_heat_of_fusion\":" << proj.heat_of_fusion
 	  // Target
-	  << ",\"target_name\":\"" << target.name << "\""
+	  << ",\"target_name\":\"" << escapeJSON(target.name) << "\""
 	  << ",\"flight_path_angle\":" << r.flight_path_angle
 	  << ",\"obliquity_angle\":" << r.obliquity_angle
 	  << ",\"angle_of_attack\":" << r.angle_of_attack
@@ -548,29 +575,6 @@ void generateHtml3DVisualizer(const std::vector<SimulationResult>& results,
 	std::stringstream buffer;
 	buffer << tpl.rdbuf();
 	std::string html = buffer.str();
-
-	auto escapeJSON = [](const std::string& s) {
-		std::string res;
-		for (char c : s) {
-			if (c == '"')
-				res += "\\\"";
-			else if (c == '\\')
-				res += "\\\\";
-			else if (c == '\b')
-				res += "\\b";
-			else if (c == '\f')
-				res += "\\f";
-			else if (c == '\n')
-				res += "\\n";
-			else if (c == '\r')
-				res += "\\r";
-			else if (c == '\t')
-				res += "\\t";
-			else
-				res += c;
-		}
-		return res;
-	};
 
 	// Generate scenario buttons
 	std::stringstream buttons;

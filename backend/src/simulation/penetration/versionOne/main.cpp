@@ -157,7 +157,8 @@ int main(int argc, char* argv[]) {
 		std::cout
 			<< "===================================================================================================\n";
 		std::cout
-			<< "                 C++ IMPACT PHYSICS & PENETRATION SIMULATOR V2.8 (WITH 3D VISUALIZATION)                \n";
+			<< "                 C++ IMPACT PHYSICS & PENETRATION SIMULATOR V"
+			<< MOP_SIM_VERSION << " (WITH 3D VISUALIZATION)                \n";
 		std::cout
 			<< "===================================================================================================\n\n";
 

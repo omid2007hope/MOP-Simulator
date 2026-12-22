@@ -1,0 +1,52 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+
+\title{\textbf{MOP Simulator V4.0.0: A Computational Software Framework for Multi-Phase Atmospheric Descent and Terminal Ballistics in Reinforced Geomaterials}}
+\author{Omid Teimory \\ ORCID: \href{https://orcid.org/0009-0006-2568-5853}{0009-0006-2568-5853}}
+\date{December 22, 2026 --- Software Version 4.0.0}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+MOP Simulator (V4.0.0) is a computational software framework written in C++20/23, Node.js, and Three.js WebGL for modeling coupled atmospheric ballistic descent, 1D Rankine-Hugoniot shock impedance matching, Walker-Wasley explosive shock initiation, Forrestal rigid penetration, CEB-FIP strain-rate hardening, and Walker-Anderson hydrodynamic rod erosion in multi-layer geomaterials. This software paper documents the architecture, governing equations, data contracts, verification procedures, and explicit modeling limitations of the V4.0.0 release.
+\end{abstract}
+
+\section{Statement of Need}
+Full 3D continuum hydrocodes provide high-resolution shock physics at high computational cost. Exploratory parametric sweeps across release altitudes, nose geometries, obliquity angles, and multi-layer geomaterial profiles benefit from a transparent, fast, desktop-executable semi-empirical solver with a strict JSON telemetry contract and interactive 3D visualization.
+
+\section{Software Architecture}
+MOP Simulator separates computation, orchestration, and visualization across four layers:
+\begin{enumerate}
+  \item \textbf{C++20/23 Physics Kernel} (\texttt{backend/src/simulation/penetration/versionOne/}): RK4 atmospheric descent, exact 1D Rankine-Hugoniot impedance matching, Forrestal crater+tunnel penetration, Walker-Anderson hydrodynamic erosion, thermal ablation, and escaped JSON telemetry export.
+  \item \textbf{Automation \& Persistence} (\texttt{backend/src/Automation/versionOne/}): Boundary-validated process runner spawning \texttt{mop\_sim.exe --json-input} and streaming line-delimited JSON into MongoDB.
+  \item \textbf{Parameter Sweep Generator} (\texttt{backend/src/AI/versionOne/}): Optional structured scenario configuration generator aligned to the C++ loader schema.
+  \item \textbf{1:1 WebGL Visualizer} (\texttt{backend/assets/versionOne/visualizer\_template\_light.html}): True-scale target strata, horizontally integrated descent trajectories, time-dilation ratio indicators, and dual-axis velocity/stress telemetry charts.
+\end{enumerate}
+
+\section{Governing Equations}
+\subsection{1D Rankine-Hugoniot Impedance Matching}
+At impact velocity $v$ between projectile $(\rho_p, c_{0p}, s_p)$ and surface target layer $(\rho_t, c_{0t}, s_t)$, interface particle velocity $u_p \in [0, v]$ satisfies:
+\begin{equation}
+  \rho_p \bigl(c_{0p} + s_p (v - u_p)\bigr)(v - u_p) = \rho_t \bigl(c_{0t} + s_t u_p\bigr) u_p
+\end{equation}
+yielding target shock velocity $U_s = c_{0t} + s_t u_p$ and peak shock pressure $P_{\text{shock}} = \rho_t U_s u_p$.
+
+\subsection{Rigid Penetration and Hydrodynamic Erosion}
+Below casing yield strength, axial resistance follows Forrestal's crater+tunnel model with CEB-FIP dynamic increase factor. When dynamic pressure $\frac{1}{2}\rho_t v^2$ reaches casing yield strength $\sigma_y$, penetration transitions to the Tate-Bernoulli / Walker-Anderson eroding-rod regime with interface velocity $u$ solved analytically from:
+\begin{equation}
+  \frac{1}{2}\rho_p (v - u)^2 + Y_p(T) = \frac{1}{2}\rho_t u^2 + R_t(\dot{\varepsilon})
+\end{equation}
+
+\section{Scope and Known Limitations}
+This document describes the \emph{software tool} and its implemented models; simulated outputs are not certified replacements for experimental ballistic testing or 3D hydrocodes. Key modeling bounds include: (i) 1D/quasi-2D penetration mechanics; (ii) Forrestal's concrete $S$-factor calibrated for $\sim 20\text{--}100\text{ MPa}$ concrete; (iii) CEB-FIP empirical validity up to $\dot{\varepsilon} \approx 300\text{ s}^{-1}$; (iv) simplified quadratic thermal softening; and (v) fixed-step RK4 integration ($\Delta t = 10^{-5}\text{ s}$ in ground penetration).
+
+\section{Reproducibility and Citation}
+Cite the specific Zenodo Version DOI for release \texttt{v4.0.0} (see \texttt{CITATION.cff} and \texttt{.zenodo.json} at the repository root). License terms are governed by the root \texttt{LICENSE} file (\texttt{LicenseRef-MopSimulator-Proprietary-2.0}).
+
+\bibliographystyle{plain}
+\bibliography{paper}
+\end{document}

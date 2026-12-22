@@ -1,7 +1,7 @@
 {
-  "title": "Autonomous Computational Framework for Multi-Phase Impact Dynamics and Terminal Ballistics in Reinforced Geomaterials",
-  "description": "<p>MOP Simulator (V3.5.0) — Autonomous AI Penetration Research Platform. A C++ application for modeling terminal ballistics, multi-phase impact dynamics, and penetration mechanics in reinforced geomaterials.</p>",
-  "version": "3.5.0",
+  "title": "MOP Simulator: Computational Framework for Multi-Phase Impact Dynamics and Terminal Ballistics in Reinforced Geomaterials",
+  "description": "<p>MOP Simulator (V4.0.0) — Canonical metadata lives in the repository root .zenodo.json. Distributed under LicenseRef-MopSimulator-Proprietary-2.0; see root LICENSE.</p>",
+  "version": "4.0.0",
   "upload_type": "software",
   "creators": [
     {
@@ -10,7 +10,7 @@
     }
   ],
   "access_right": "open",
-  "license": "AGPL-3.0-or-later",
+  "license": "other-closed",
   "keywords": [
     "Terminal Ballistics",
     "Computational Mechanics",

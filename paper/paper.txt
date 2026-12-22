@@ -1,0 +1,10 @@
+TITLE: MOP Simulator V4.0.0: A Computational Software Framework for Multi-Phase Atmospheric Descent and Terminal Ballistics in Reinforced Geomaterials
+AUTHOR: Omid Teimory (ORCID: 0009-0006-2568-5853)
+VERSION: 4.0.0
+DATE: 2026-12-22
+LICENSE: LicenseRef-MopSimulator-Proprietary-2.0 (see root LICENSE)
+
+ABSTRACT
+MOP Simulator (V4.0.0) is a computational software framework written in C++20/23, Node.js, and Three.js WebGL for modeling coupled atmospheric ballistic descent, exact 1D Rankine-Hugoniot shock impedance matching, Walker-Wasley explosive shock initiation, Forrestal rigid penetration, CEB-FIP strain-rate hardening, and Walker-Anderson hydrodynamic rod erosion in multi-layer geomaterials.
+
+This publication documents the software architecture, numerical methods, JSON/MongoDB telemetry contracts, 1:1 WebGL visualization pipeline, verification checks, and explicit physical validity bounds of release v4.0.0. Simulated outputs are mid-fidelity analytical/semi-empirical calculations intended for research and educational exploration and are not certified substitutes for 3D continuum hydrocodes or physical ballistic testing.
