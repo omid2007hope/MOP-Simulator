@@ -1,14 +1,12 @@
 {
   "license": "SEE LICENSE IN LICENSE",
   "name": "mop-simulator-backend",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "scripts": {
-  "license": "SEE LICENSE IN LICENSE",
-  "start": "node -r dotenv/config src/Automation/versionOne/server.js"
+    "start": "node -r dotenv/config src/Automation/versionOne/server.js"
   },
   "dependencies": {
-  "license": "SEE LICENSE IN LICENSE",
-  "dotenv": "^17.4.2",
+    "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "mongoose": "^9.9.2"
   }

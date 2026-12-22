@@ -11,6 +11,7 @@
  * Removal or alteration of this notice violates 17 U.S.C. § 1202 and § 90d UrhG.
  */
 
+const dns = require('dns');
 const path = require('path');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
@@ -20,6 +21,10 @@ module.exports = async function connectMongoDB() {
 
 	if (!process.env.MongoDB) {
 		throw new Error('MongoDB URI missing. Set MongoDB in .env');
+	}
+
+	if (process.env.MongoDB.startsWith('mongodb+srv://')) {
+		dns.setServers(['1.1.1.1', '8.8.8.8']);
 	}
 
 	await mongoose.connect(process.env.MongoDB);
