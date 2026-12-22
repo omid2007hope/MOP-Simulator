@@ -32,7 +32,7 @@ const simulationResultSchema = new mongoose.Schema(
 		velocity: { type: Number, required: true },
 		mach: { type: Number, required: true },
 		energy: { type: Number, required: true }, // kinetic_energy (GJ)
-		pressurvives: { type: Boolean, default: true }, // explosive_charge_survives
+		exp_survives: { type: Boolean, default: true }, // explosive_charge_survives
 		is_kinetic: { type: Boolean, default: false }, // is_kinetic_rod
 		regime: { type: String, default: '' },
 		summary: { type: String, default: '' },
@@ -44,6 +44,7 @@ const simulationResultSchema = new mongoose.Schema(
 		proj_total_mass: { type: Number, default: 0 },
 		proj_curvature_noseReduce: { type: Number, default: 0 },
 		proj_casing_density: { type: Number, default: 0 },
+		proj_yield_strength: { type: Number, default: 0 },
 		proj_casing_wall_thickness: { type: Number, default: 0 },
 		proj_area_moment_inertia: { type: Number, default: 0 },
 		proj_elastic_modulus: { type: Number, default: 0 },
@@ -77,8 +78,8 @@ const simulationResultSchema = new mongoose.Schema(
 		crater_narrow_radius: { type: Number, default: 0 },
 		camera_shake_magnitude: { type: Number, default: 0 },
 		time_scale_pen: { type: Number, default: 0 },
-		total_explosive_yield: { type: Number, default: 0 },
-		premature_detonation: { type: Boolean, default: false },
+		yield: { type: Number, default: 0 },
+		fail: { type: Boolean, default: false },
 
 		// Erosion & Rod Mechanics
 		erosion_occurred: { type: Boolean, default: false },

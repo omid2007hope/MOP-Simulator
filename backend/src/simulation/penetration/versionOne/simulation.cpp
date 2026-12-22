@@ -1019,6 +1019,7 @@ SimulationResult ImpactSimulator::simulate(const ImpactScenario& scenario, const
 	simulateAtmosphericDrop(scenario, proj, res, impact_velocity, impact_pitch, dt, dropAircraft);
 
 	simulateGroundPenetration(scenario, res, impact_velocity, impact_pitch, dt);
+	res.target_layers = target.layers;
 
 	res.kinetic_shock_joules = impactShockwave(proj.total_mass, impact_velocity);
 	res.total_explosive_yield =

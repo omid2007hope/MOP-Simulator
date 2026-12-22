@@ -423,17 +423,6 @@
           <div
             class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
           >
-            <span class="text-cyan-600/70 lowercase">previous_strike_depth:</span
-            ><span
-              id="stat-previous_strike_depth"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
             <span class="text-cyan-600/70 lowercase">fail:</span
             ><span
               id="stat-fail"
@@ -1585,7 +1574,7 @@
         if (frame.p !== undefined) {
           const pressureGPa = frame.p / 1e9;
           tweenNumber("hud-pressure", pressureGPa, (p) => p.toFixed(2) + " GPa");
-          const yieldLim = currentData.yield || 2.0; // fallback
+          const yieldLim = (currentData.proj_yield_strength || 1.5e9) / 1e9; // GPa
           const pPct = Math.min(100, (pressureGPa / yieldLim) * 100);
           document.getElementById("bar-pressure").style.width = pPct + "%";
 
@@ -1648,6 +1637,12 @@
         document.getElementById("hud-scenario").innerText = data.name;
 
         // --- INJECT ALL DATA INTO STATISTICS PANEL ---
+        const statAliases = {
+          dynamic_pressure: "stat-pressure",
+          actual_penetration_depth: "stat-depth",
+          yield: "stat-total_explosive_yield",
+          fail: "stat-premature_detonation",
+        };
         for (const key in data) {
           if (
             key === "drop_frames" ||
@@ -1661,7 +1656,9 @@
             val = val % 1 === 0 ? val.toString() : val.toFixed(4);
           }
 
-          const el = document.getElementById("stat-" + key);
+          const el =
+            document.getElementById("stat-" + key) ||
+            (statAliases[key] && document.getElementById(statAliases[key]));
           if (el) {
             el.innerText = val;
           }
@@ -1675,7 +1672,7 @@
         document.getElementById("hud-shock-pressure").innerText =
           (data.shock_pressure_gpa_peak || 0).toFixed(2) + " GPa";
         document.getElementById("hud-shock-ratio").innerText =
-          Math.min(100, data.shock_prob || 0).toFixed(0) + "%";
+          Math.min(100, data.shock_damage_prob_percent || 0).toFixed(0) + "%";
 
         // Regime / outcome text straight from the C++ physics engine (previously computed but
         // never surfaced in the UI)
@@ -1992,6 +1989,10 @@
             f0.aoa_deg !== undefined
               ? THREE.MathUtils.lerp(f0.aoa_deg, f1.aoa_deg, factor)
               : undefined,
+          pr:
+            f0.pr !== undefined
+              ? THREE.MathUtils.lerp(f0.pr, f1.pr, factor)
+              : undefined,
           sb: factor < 0.5 ? f0.sb : f1.sb,
           e: factor < 0.5 ? f0.e : f1.e,
         };
@@ -2163,7 +2164,12 @@
               Math.pow(kineticShockJoules / 1e8, 0.333),
             );
 
-            shockwave.visible = false;
+            shockwave.visible = kineticShockJoules > 0;
+            if (shockwave.visible) {
+              shockwave.position.copy(projectile.position);
+              shockwave.scale.set(keScale, keScale, keScale);
+              shockwave.material.opacity = 0.6;
+            }
 
             if (currentData.pen_frames && currentData.pen_frames.length > 0) {
               simTime = currentData.pen_frames[0].t;
@@ -2216,9 +2222,14 @@
               activeCrater.rotation.z = totalAngleRad;
 
               // 3. Thermal Ablation & Friction Heat Planck Blackbody Radiation
-              const tempVal = frame.h !== undefined ? frame.h : 20;
-              // If temperature is reported in Celsius, convert to Kelvin
-              const tempKelvin = tempVal < 200 ? tempVal + 273.15 : tempVal;
+              // C++ emits frame.h as normalized T / melting_point (0.0 to 1.0)
+              const heatRatio = frame.h !== undefined ? frame.h : 0;
+              const tempKelvin =
+                heatRatio <= 1.5
+                  ? heatRatio * (currentData.proj_melting_point || 1800)
+                  : heatRatio < 200
+                    ? heatRatio + 273.15
+                    : heatRatio;
               const baseColorHex = currentData.is_kinetic ? 0xa855f7 : 0x00ffff;
 
               const thermoColor = computePlanckBlackbodyColor(
@@ -2307,31 +2318,15 @@
               explosionSphere.position.copy(projectile.position);
               projectile.visible = false;
 
-              // Detonation Temperature & Explosive Type Color Calibration:
-              // PBXN-109 / Tritonal (~3000 K): Intense Fiery Orange/Yellow (0xff7700)
-              // AFX-757 / High-Temp Aluminized (~4000 K+): White-Hot Blinding Incandescence (0xfffbeb)
-              const expMass = currentData.explosive_mass || 2400.0;
-              const detTempK = 3400.0; // Hardcoded default since detonation_temp_k is not provided
-
-              let expColor = new THREE.Color(0xf97316);
-              if (detTempK > 3800) {
-                expColor.setHex(0xfffbeb); // White hot high-temp aluminized payload
-              } else if (detTempK > 3200) {
-                expColor.setHex(0xfb923c); // Bright orange/yellow detonation flame
-              } else {
-                expColor.setHex(0xd97706); // Deep amber/red standard HE flame
-              }
-
-              explosionSphere.material.color.copy(expColor);
-              explosionSphere.material.emissive.copy(expColor);
+              explosionSphere.material.color.setHex(0xfb923c);
+              explosionSphere.material.emissive.setHex(0xfb923c);
               explosionSphere.material.emissiveIntensity = 5.0;
             }
           }
 
           if (explosionSphere.visible) {
             // Explosive payload shockwave yield is computed and exported from the C++ backend simulation engine
-            const totalExplosiveYield =
-              currentData.total_explosive_yield || 0.0;
+            const totalExplosiveYield = currentData.yield || 0.0;
 
             // Scale the explosion based directly on the actual computed total yield
             const maxScale = Math.max(

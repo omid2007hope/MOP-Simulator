@@ -367,12 +367,13 @@ int main(int argc, char* argv[]) {
 			std::stringstream name_ss;
 			name_ss << "Custom Test #" << (i + 1) << " (" << dropAltitude_ft
 				<< " ft drop)";
-			scenarios.push_back({name_ss.str(),
-					     dropAltitude_ft,
-					     initial_velocity,
-					     fpa,
-					     obliquity,
-					     aoa});
+			scenarios.push_back({.name = name_ss.str(),
+					     .altitude_ft = dropAltitude_ft,
+					     .bombers_horizontal_velocity = 0.0,
+					     .velocity = initial_velocity,
+					     .flight_path_angle = fpa,
+					     .obliquity_angle = obliquity,
+					     .angle_of_attack = aoa});
 		}
 
 		// Run simulations

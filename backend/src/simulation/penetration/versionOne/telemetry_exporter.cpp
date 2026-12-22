@@ -111,11 +111,11 @@ std::string serializeResultToJson(const SimulationResult& r,
 	};
 
 	// --- Helper: serialize target layers to a JSON array string ---
-	auto serializeTargetLayers = [](const Target& tgt) -> std::string {
+	auto serializeTargetLayers = [](const std::vector<TargetLayer>& layers) -> std::string {
 		std::ostringstream ss;
 		ss << "[";
-		for (size_t k = 0; k < tgt.layers.size(); ++k) {
-			const auto& lay = tgt.layers[k];
+		for (size_t k = 0; k < layers.size(); ++k) {
+			const auto& lay = layers[k];
 			ss << "{\"name\":\"" << lay.material_name << "\""
 			   << ",\"thickness\":" << lay.thickness
 			   << ",\"density\":" << lay.density
@@ -126,7 +126,7 @@ std::string serializeResultToJson(const SimulationResult& r,
 			   << ",\"hugoniot_c0\":" << lay.hugoniot_c0
 			   << ",\"hugoniot_s\":" << lay.hugoniot_s
 			   << "}";
-			if (k + 1 < tgt.layers.size()) ss << ",";
+			if (k + 1 < layers.size()) ss << ",";
 		}
 		ss << "]";
 		return ss.str();
@@ -164,6 +164,7 @@ std::string serializeResultToJson(const SimulationResult& r,
 	  << ",\"proj_total_mass\":" << proj.total_mass
 	  << ",\"proj_curvature_noseReduce\":" << proj.curvature_noseReduce
 	  << ",\"proj_casing_density\":" << proj.casing_density
+	  << ",\"proj_yield_strength\":" << proj.yield_strength
 	  << ",\"proj_casing_wall_thickness\":" << proj.casing_wall_thickness
 	  << ",\"proj_area_moment_inertia\":" << proj.area_moment_inertia
 	  << ",\"proj_elastic_modulus\":" << proj.elastic_modulus
@@ -196,6 +197,9 @@ std::string serializeResultToJson(const SimulationResult& r,
 	  << ",\"time_scale_pen\":" << r.time_scale_pen
 	  << ",\"yield\":" << r.total_explosive_yield
 	  << ",\"fail\":" << (r.premature_detonation ? "true" : "false")
+	  << ",\"dynamic_pressure\":" << r.dynamic_pressure
+	  << ",\"actual_penetration_depth\":" << r.actual_penetration_depth
+	  << ",\"shock_damage_prob_percent\":" << r.shock_damage_prob_percent
 	  // Erosion
 	  << ",\"erosion_occurred\":" << (r.erosion_occurred ? "true" : "false")
 	  << ",\"final_rod_length\":" << r.final_rod_length
@@ -228,7 +232,8 @@ std::string serializeResultToJson(const SimulationResult& r,
 	  << ",\"aircraft_bomber_wingArea\":" << r.aircraft_bomber_wingArea
 	  << ",\"aircraft_bomber_liftCurveSlope\":" << r.aircraft_bomber_liftCurveSlope
 	  // Arrays
-	  << ",\"target_layers\":" << serializeTargetLayers(target)
+	  << ",\"target_layers\":"
+	  << serializeTargetLayers(r.target_layers.empty() ? target.layers : r.target_layers)
 	  << ",\"layer_bottom_depths\":" << serializeLayerDepths(r.layer_bottom_depths)
 	  << ",\"drop_frames\":" << serializeDropFrames(r.drop_frames)
 	  << ",\"pen_frames\":" << serializePenFrames(r.penetration_frames)
