@@ -35,11 +35,12 @@ class AIClient {
 	async _callGemini(promptText, inputData, temperature = 1.0) {
 		const key = this._getApiKey();
 
-		// Ordered fallback chain — confirmed working models first
+		// Ordered fallback chain — fastest responding model first, with fallbacks
 		const models = [
+			'gemini-3-flash-preview',
 			'gemini-3.6-flash',
 			'gemini-3.5-flash',
-			'gemini-3-flash-preview',
+			'gemini-3.5-flash-lite',
 		];
 
 		const _parseJson = (rawText) => {
@@ -93,8 +94,8 @@ class AIClient {
 					const errMsg = data.error ? data.error.message : null;
 
 					if (_isTransient(response.status, errMsg)) {
-						const delay = attempt === 1 ? 2000 : 5000;
-						console.warn(`[AI Client] ${model} attempt ${attempt}/2 unavailable. Retrying in ${delay / 1000}s...`);
+						const delay = attempt === 1 ? 1500 : 3000;
+						console.warn(`[AI Client] ${model} attempt ${attempt}/2 HTTP ${response.status} (${errMsg || 'unavailable'}). Retrying in ${delay / 1000}s...`);
 						await new Promise(r => setTimeout(r, delay));
 						lastError = new Error(errMsg || `HTTP ${response.status}`);
 						continue; // retry same model once
@@ -108,7 +109,7 @@ class AIClient {
 					}
 
 					if (data.candidates && data.candidates[0].content) {
-						if (model !== 'gemini-3.6-flash') {
+						if (model !== models[0]) {
 							console.log(`[AI Client] Succeeded via fallback model: ${model}`);
 						}
 						return _parseJson(data.candidates[0].content.parts[0].text);
