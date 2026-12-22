@@ -3,32 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>3D Impact Physics & Penetration WebGL Visualizer</title>
+    <title>3D Impact Physics &amp; Penetration WebGL Visualizer</title>
 
-    <!-- Tailwind CSS (Already installed via CDN) -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
-
-
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;600;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
-        --hud-glow: rgba(56, 189, 248, 0.2);
+        --hud-bg: rgba(7, 11, 20, 0.82);
+        --hud-border: rgba(56, 189, 248, 0.24);
+        --hud-border-hover: rgba(56, 189, 248, 0.55);
+        --hud-glow: rgba(56, 189, 248, 0.12);
       }
+
+      * {
+        box-sizing: border-box;
+      }
+
       body {
         margin: 0;
         overflow: hidden;
-        background-color: #05080f;
+        background-color: #04070d;
         font-family: "Inter", sans-serif;
         color: #f1f5f9;
         user-select: none;
+        -webkit-font-smoothing: antialiased;
       }
+
       .mono {
         font-family: "JetBrains Mono", monospace;
+        font-variant-numeric: tabular-nums;
       }
+
       #canvas-container {
         width: 100vw;
         height: 100vh;
@@ -38,129 +48,185 @@
         z-index: 1;
       }
 
-      /* Advanced Glassmorphism & Skew */
+      /* Crisp Tactical Glass Panel (no subpixel-blurring skew) */
       .glass-panel {
-        background: rgba(9, 14, 23, 0.75);
-        backdrop-filter: blur(24px);
-        border: 1px solid rgba(56, 189, 248, 0.25);
+        background: var(--hud-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--hud-border);
         box-shadow:
-          inset 0 0 20px var(--hud-glow),
-          0 20px 50px rgba(0, 0, 0, 0.7);
-        transform: skewX(-2deg);
+          inset 0 1px 0 rgba(255, 255, 255, 0.06),
+          inset 0 0 24px var(--hud-glow),
+          0 18px 42px rgba(0, 0, 0, 0.65);
         transition:
-          border-color 0.3s ease,
-          box-shadow 0.3s ease;
+          border-color 0.25s ease,
+          box-shadow 0.25s ease;
       }
+
       .glass-panel:hover {
-        border-color: rgba(56, 189, 248, 0.65);
-        box-shadow:
-          inset 0 0 30px rgba(56, 189, 248, 0.35),
-          0 20px 50px rgba(0, 0, 0, 0.85);
+        border-color: var(--hud-border-hover);
       }
-      .unskew {
-        transform: skewX(2deg);
-      } /* Unskew content inside */
 
       .progress-bar {
-        transition: width 0.1s linear;
+        transition: width 0.08s linear, background-color 0.2s ease;
       }
 
-      /* Custom scrollbar for scenarios */
+      /* Custom scrollbars */
       ::-webkit-scrollbar {
-        height: 6px;
+        width: 5px;
+        height: 5px;
       }
       ::-webkit-scrollbar-track {
-        background: rgba(0, 0, 0, 0.2);
-        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 999px;
       }
       ::-webkit-scrollbar-thumb {
-        background: #0ea5e9;
-        border-radius: 10px;
+        background: rgba(14, 165, 233, 0.65);
+        border-radius: 999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #38bdf8;
       }
 
       .pulse-active {
-        animation: pulseGlow 1.5s infinite;
+        animation: pulseGlow 1.8s ease-in-out infinite;
       }
       @keyframes pulseGlow {
-        0% {
-          box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+        0%,
+        100% {
+          box-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
         }
         50% {
-          box-shadow: 0 0 25px rgba(6, 182, 212, 0.8);
+          box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
         }
-        100% {
-          box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
-        }
+      }
+
+      .ctrl-btn {
+        padding: 0.45rem 0.6rem;
+        border-radius: 0.5rem;
+        background: rgba(30, 41, 59, 0.78);
+        border: 1px solid rgba(71, 85, 105, 0.7);
+        color: #e2e8f0;
+        font-size: 11px;
+        font-weight: 600;
+        transition: all 0.18s ease;
+        cursor: pointer;
+      }
+      .ctrl-btn:hover {
+        background: rgba(14, 165, 233, 0.22);
+        border-color: rgba(56, 189, 248, 0.8);
+        color: #7dd3fc;
+      }
+      .ctrl-btn.active {
+        background: rgba(14, 165, 233, 0.28);
+        border-color: #38bdf8;
+        color: #e0f2fe;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+      }
+
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.75rem;
+        padding: 0.28rem 0;
+        border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+      }
+      .stat-row:last-child {
+        border-bottom: none;
+      }
+      .stat-key {
+        color: #64748b;
+        font-size: 10px;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+      .stat-val {
+        color: #e2e8f0;
+        font-size: 10px;
+        font-weight: 600;
+        text-align: right;
+        word-break: break-word;
       }
     </style>
   </head>
   <body class="bg-slate-950 text-slate-100">
     <div id="canvas-container"></div>
 
-    <!-- HUD -->
-    <div
-      class="absolute top-6 left-6 z-10 w-[420px] rounded-xl glass-panel p-5 transition-all duration-300 pointer-events-auto"
+    <!-- TOP-LEFT HUD: Live Telemetry -->
+    <aside
+      class="absolute top-5 left-5 z-10 w-[390px] max-w-[calc(100vw-2.5rem)] rounded-xl glass-panel p-4 pointer-events-auto"
     >
-      <div class="unskew flex flex-col gap-3">
+      <div class="flex flex-col gap-3">
         <!-- Header -->
         <div
-          class="border-b border-cyan-500/30 pb-3 mb-2 flex justify-between items-start"
+          class="border-b border-cyan-500/25 pb-2.5 flex justify-between items-start gap-2"
         >
-          <div>
+          <div class="min-w-0">
             <h1
-              class="text-[10px] font-black tracking-widest text-cyan-500 uppercase flex items-center gap-2 mb-1"
+              class="text-[10px] font-extrabold tracking-widest text-cyan-400 uppercase flex items-center gap-2 mb-1"
             >
               <span
-                class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"
+                id="hud-live-dot"
+                class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0"
               ></span>
               High-Fidelity Physics Telemetry
             </h1>
             <div
-              class="text-xl font-bold text-white leading-tight uppercase tracking-wide"
+              class="text-lg font-bold text-white leading-tight uppercase tracking-wide truncate"
               id="hud-scenario"
             >
               -
             </div>
           </div>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            <span
+              id="hud-state-pill"
+              class="mono text-[9px] font-bold px-2 py-0.5 rounded bg-slate-800/90 text-cyan-300 border border-cyan-500/40 tracking-wider uppercase"
+            >
+              STANDBY
+            </span>
+            <span id="hud-mach" class="mono text-[10px] text-slate-400 font-semibold">
+              M 0.00
+            </span>
+          </div>
         </div>
 
-        <!-- Meters -->
-        <div class="space-y-3 text-xs mono">
+        <!-- Primary Meters -->
+        <div class="space-y-2.5 text-xs mono">
           <!-- Velocity -->
           <div class="flex flex-col gap-1">
             <div class="flex justify-between text-slate-400">
-              <span>Velocity</span
-              ><span id="hud-velocity" class="text-cyan-300 font-bold"
-                >0.0 m/s</span
-              >
+              <span>Velocity</span>
+              <span id="hud-velocity" class="text-cyan-300 font-bold">0.0 m/s</span>
             </div>
-            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div class="w-full bg-slate-800/90 h-1.5 rounded-full overflow-hidden">
               <div
                 id="bar-velocity"
-                class="bg-cyan-400 h-full progress-bar"
+                class="bg-cyan-400 h-full progress-bar rounded-full"
                 style="width: 0%"
               ></div>
             </div>
           </div>
-          <!-- Dynamic Pressure -->
+
+          <!-- Dynamic Pressure (yield mark at 80% -> bar max = 1.25 * yield) -->
           <div class="flex flex-col gap-1">
             <div class="flex justify-between text-slate-400">
-              <span>Dynamic Pressure</span
-              ><span id="hud-pressure" class="text-amber-400 font-bold"
-                >0.0 GPa</span
-              >
+              <span>Dynamic Pressure</span>
+              <span id="hud-pressure" class="text-amber-400 font-bold">0.00 GPa</span>
             </div>
             <div
-              class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden relative"
+              class="w-full bg-slate-800/90 h-1.5 rounded-full overflow-hidden relative"
+              title="Red marker indicates projectile casing yield strength"
             >
               <div
                 id="bar-yield-mark"
-                class="absolute top-0 bottom-0 w-0.5 bg-red-500 z-10"
+                class="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-10 shadow-[0_0_6px_#f43f5e]"
                 style="left: 80%"
               ></div>
               <div
                 id="bar-pressure"
-                class="bg-amber-400 h-full progress-bar"
+                class="bg-cyan-400 h-full progress-bar rounded-full"
                 style="width: 0%"
               ></div>
             </div>
@@ -168,7 +234,7 @@
 
           <!-- Deceleration & Depth -->
           <div
-            class="flex justify-between items-center bg-slate-900/50 p-2 rounded-lg border border-slate-700/50 mt-2"
+            class="grid grid-cols-2 gap-2 bg-slate-900/60 p-2.5 rounded-lg border border-slate-700/50"
           >
             <div>
               <div class="text-[9px] text-slate-500 uppercase tracking-wider">
@@ -191,23 +257,23 @@
             </div>
           </div>
 
-          <!-- Penetration Phase / CEB-FIP DIF / WAPM Rod Length -->
+          <!-- Phase / DIF / Rod Length -->
           <div
-            class="flex justify-between items-center bg-slate-900/50 p-2 rounded-lg border border-slate-700/50 mt-2"
+            class="grid grid-cols-3 gap-1 bg-slate-900/60 p-2 rounded-lg border border-slate-700/50"
           >
             <div>
               <div class="text-[9px] text-slate-500 uppercase tracking-wider">
                 Phase
               </div>
-              <div class="text-cyan-300 font-bold text-sm" id="hud-phase">
+              <div class="text-cyan-300 font-bold text-xs truncate" id="hud-phase">
                 RIGID
               </div>
             </div>
             <div class="text-center">
               <div class="text-[9px] text-slate-500 uppercase tracking-wider">
-                Strain-Rate DIF
+                Strain DIF
               </div>
-              <div class="text-amber-300 font-bold text-sm" id="hud-dif">
+              <div class="text-amber-300 font-bold text-xs" id="hud-dif">
                 1.00x
               </div>
             </div>
@@ -215,24 +281,21 @@
               <div class="text-[9px] text-slate-500 uppercase tracking-wider">
                 Rod Length
               </div>
-              <div class="text-emerald-300 font-bold text-sm" id="hud-length">
+              <div class="text-emerald-300 font-bold text-xs" id="hud-length">
                 0.00 m
               </div>
             </div>
           </div>
 
-          <!-- Walker-Wasley Shock Initiation Telemetry -->
+          <!-- Walker-Wasley Shock Initiation -->
           <div
-            class="flex justify-between items-center bg-slate-900/50 p-2 rounded-lg border border-slate-700/50 mt-2"
+            class="grid grid-cols-2 gap-2 bg-slate-900/60 p-2 rounded-lg border border-slate-700/50"
           >
             <div>
               <div class="text-[9px] text-slate-500 uppercase tracking-wider">
-                Shock Pressure
+                Peak Shock Pressure
               </div>
-              <div
-                class="text-orange-400 font-bold text-sm"
-                id="hud-shock-pressure"
-              >
+              <div class="text-orange-400 font-bold text-xs" id="hud-shock-pressure">
                 0.00 GPa
               </div>
             </div>
@@ -240,511 +303,167 @@
               <div class="text-[9px] text-slate-500 uppercase tracking-wider">
                 Initiation Prob.
               </div>
-              <div class="text-rose-400 font-bold text-sm" id="hud-shock-ratio">
+              <div class="text-rose-400 font-bold text-xs" id="hud-shock-ratio">
                 0%
               </div>
             </div>
           </div>
-          <!-- Graph Canvas (ECharts) -->
+
+          <!-- Telemetry Velocity Chart -->
           <div
             id="telemetry-chart"
-            class="mt-2 h-24 w-full bg-slate-900/80 rounded border border-slate-700/50 relative overflow-hidden"
+            class="h-24 w-full bg-slate-950/75 rounded-lg border border-slate-700/50 relative overflow-hidden"
           ></div>
         </div>
 
-        <!-- Badges -->
+        <!-- Outcome Badges -->
         <div
-          class="mt-2 pt-3 border-t border-cyan-500/20 flex flex-col gap-2"
+          class="pt-2.5 border-t border-cyan-500/20 flex flex-col gap-1.5"
           id="badges-container"
         >
           <div
             id="hud-regime-badge"
-            class="px-3 py-2 rounded text-center text-[11px] font-black tracking-widest uppercase transition-all shadow-[0_0_15px_currentColor]"
+            class="px-3 py-1.5 rounded-lg text-center text-[11px] font-black tracking-widest uppercase transition-all"
           >
             AWAITING IMPACT
           </div>
           <div
             id="hud-exp-badge"
-            class="px-3 py-1.5 rounded text-center text-[10px] font-bold tracking-widest transition-all"
+            class="px-3 py-1 rounded-lg text-center text-[10px] font-bold tracking-widest transition-all"
           >
             -
           </div>
           <div
             id="hud-regime-text"
-            class="text-[10px] text-slate-400 text-center leading-tight px-1"
+            class="text-[10px] text-slate-400 text-center leading-snug px-1"
           >
             -
           </div>
         </div>
       </div>
-    </div>
+    </aside>
 
-    <!-- Controls & Camera -->
-    <div class="absolute top-6 right-6 z-10 w-80 rounded-xl glass-panel p-5">
-      <div class="unskew">
-        <h2
-          class="text-[10px] font-black tracking-widest text-slate-400 uppercase mb-3"
-        >
-          Targeting & Viewport
+    <!-- TOP-RIGHT HUD: Viewport & Playback Controls -->
+    <aside class="absolute top-5 right-5 z-10 w-80 rounded-xl glass-panel p-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-[10px] font-extrabold tracking-widest text-slate-400 uppercase">
+          Viewport &amp; Playback
         </h2>
-        <div class="grid grid-cols-2 gap-2 mb-4">
-          <button
-            onclick="smoothCameraMove(45, 30, 60, 0, -15, 0)"
-            class="px-2 py-2 rounded bg-slate-800/80 hover:bg-cyan-500 hover:text-black font-semibold text-xs border border-slate-600 transition"
-          >
-            Isometric
-          </button>
-          <button
-            onclick="smoothCameraMove(80, -15, 0, 0, -15, 0)"
-            class="px-2 py-2 rounded bg-slate-800/80 hover:bg-cyan-500 hover:text-black font-semibold text-xs border border-slate-600 transition"
-          >
-            Side Profile
-          </button>
-          <button
-            onclick="smoothCameraMove(0, 100, 1, 0, 0, 0)"
-            class="px-2 py-2 rounded bg-slate-800/80 hover:bg-cyan-500 hover:text-black font-semibold text-xs border border-slate-600 transition"
-          >
-            Surface Top
-          </button>
-          <button
-            onclick="toggleFollowCam()"
-            id="btn-follow"
-            class="px-2 py-2 rounded bg-slate-800/80 hover:bg-cyan-500 hover:text-black font-semibold text-xs border border-slate-600 transition"
-          >
-            Follow Cam: OFF
-          </button>
-        </div>
-
-        <div class="flex gap-2">
-          <button
-            onclick="setSimSpeed(0.1)"
-            class="flex-1 py-1.5 bg-slate-800 border border-slate-600 rounded text-xs hover:bg-slate-700"
-          >
-            0.1x
-          </button>
-          <button
-            onclick="setSimSpeed(1.0)"
-            class="flex-1 py-1.5 bg-cyan-900 border border-cyan-500 text-cyan-200 rounded text-xs hover:bg-cyan-800"
-          >
-            1.0x
-          </button>
-          <button
-            onclick="setSimSpeed(5.0)"
-            class="flex-1 py-1.5 bg-slate-800 border border-slate-600 rounded text-xs hover:bg-slate-700"
-          >
-            5.0x
-          </button>
-        </div>
+        <span class="mono text-[9px] text-slate-500">Space · R · F</span>
       </div>
-    </div>
 
-    <!-- ! HERE HERE HERE -->
-    <div class="absolute bottom-5 right-8 z-10 w-80 rounded-xl glass-panel p-5">
-      <div class="unskew">
-        <h1
-          class="text-[10px] font-black tracking-widest text-slate-400 uppercase mb-3"
+      <!-- Camera Presets -->
+      <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+        <button
+          onclick="smoothCameraMove(45, 30, 60, 0, -15, 0)"
+          class="ctrl-btn"
         >
-          Data Statistics
-        </h1>
-        <div
-          id="all-data-stats-container"
-          class="text-[9px] font-bold tracking-wider text-slate-400 flex flex-col gap-1 max-h-[50vh] overflow-y-auto"
+          Isometric
+        </button>
+        <button
+          onclick="smoothCameraMove(85, -15, 0, 0, -15, 0)"
+          class="ctrl-btn"
         >
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">name:</span
-            ><span
-              id="stat-name"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">velocity:</span
-            ><span
-              id="stat-velocity"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">mach:</span
-            ><span
-              id="stat-mach"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">energy:</span
-            ><span
-              id="stat-energy"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">pressure:</span
-            ><span
-              id="stat-pressure"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">yield:</span
-            ><span
-              id="stat-yield"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">depth:</span
-            ><span
-              id="stat-depth"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">fail:</span
-            ><span
-              id="stat-fail"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">exp_survives:</span
-            ><span
-              id="stat-exp_survives"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">is_kinetic:</span
-            ><span
-              id="stat-is_kinetic"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">regime:</span
-            ><span
-              id="stat-regime"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">summary:</span
-            ><span
-              id="stat-summary"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">proj_length:</span
-            ><span
-              id="stat-proj_length"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">proj_diameter:</span
-            ><span
-              id="stat-proj_diameter"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">proj_name:</span
-            ><span
-              id="stat-proj_name"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">target_name:</span
-            ><span
-              id="stat-target_name"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">explosive_mass:</span
-            ><span
-              id="stat-explosive_mass"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">explosion_scale:</span
-            ><span
-              id="stat-explosion_scale"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">crater_wide_radius:</span
-            ><span
-              id="stat-crater_wide_radius"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">crater_narrow_radius:</span
-            ><span
-              id="stat-crater_narrow_radius"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase"
-              >camera_shake_magnitude:</span
-            ><span
-              id="stat-camera_shake_magnitude"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">time_scale_pen:</span
-            ><span
-              id="stat-time_scale_pen"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">erosion_occurred:</span
-            ><span
-              id="stat-erosion_occurred"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">final_rod_length:</span
-            ><span
-              id="stat-final_rod_length"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">erosion_length_lost:</span
-            ><span
-              id="stat-erosion_length_lost"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase"
-              >dynamic_increase_factor:</span
-            ><span
-              id="stat-dynamic_increase_factor"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">bar_wave_speed:</span
-            ><span
-              id="stat-bar_wave_speed"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase"
-              >shock_pressure_gpa_peak:</span
-            ><span
-              id="stat-shock_pressure_gpa_peak"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase"
-              >shock_pulse_duration_us:</span
-            ><span
-              id="stat-shock_pulse_duration_us"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase"
-              >previous_strike_depth:</span
-            ><span
-              id="stat-previous_strike_depth"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase"
-              >cumulative_breach_depth:</span
-            ><span
-              id="stat-cumulative_breach_depth"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">kinetic_shock_joules:</span
-            ><span
-              id="stat-kinetic_shock_joules"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase"
-              >total_explosive_yield:</span
-            ><span
-              id="stat-total_explosive_yield"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">altitude_ft:</span
-            ><span
-              id="stat-altitude_ft"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">premature_detonation:</span
-            ><span
-              id="stat-premature_detonation"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">x_acceleration:</span
-            ><span
-              id="stat-x_acceleration"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-          <div
-            class="flex justify-between items-center border-b border-slate-800/50 pb-1 pt-1"
-          >
-            <span class="text-cyan-600/70 lowercase">y_acceleration:</span
-            ><span
-              id="stat-y_acceleration"
-              class="text-slate-200 text-right break-all ml-2"
-              >-</span
-            >
-          </div>
-        </div>
+          Side Profile
+        </button>
+        <button
+          onclick="smoothCameraMove(28, 12, 34, 0, -10, 0)"
+          class="ctrl-btn"
+        >
+          Impact Zone
+        </button>
+        <button
+          onclick="smoothCameraMove(0, 110, 1, 0, 0, 0)"
+          class="ctrl-btn"
+        >
+          Surface Top
+        </button>
       </div>
-    </div>
-    <!-- ! HERE HERE HERE -->
 
-    <!-- Scenarios -->
-    <div
-      class="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 rounded-2xl glass-panel px-5 py-3 flex items-center gap-3 max-w-[80vw] overflow-x-auto"
+      <!-- Playback & Follow Cam -->
+      <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+        <button onclick="togglePause()" id="btn-pause" class="ctrl-btn">
+          Pause
+        </button>
+        <button onclick="replayScenario()" class="ctrl-btn">Replay</button>
+        <button onclick="toggleFollowCam()" id="btn-follow" class="ctrl-btn">
+          Follow: OFF
+        </button>
+      </div>
+
+      <!-- Speed Selector + Audio Toggle -->
+      <div class="flex gap-1.5 items-center">
+        <button
+          onclick="setSimSpeed(0.1)"
+          data-speed="0.1"
+          class="speed-btn ctrl-btn flex-1 mono"
+        >
+          0.1x
+        </button>
+        <button
+          onclick="setSimSpeed(0.5)"
+          data-speed="0.5"
+          class="speed-btn ctrl-btn flex-1 mono"
+        >
+          0.5x
+        </button>
+        <button
+          onclick="setSimSpeed(1.0)"
+          data-speed="1"
+          class="speed-btn ctrl-btn active flex-1 mono"
+        >
+          1.0x
+        </button>
+        <button
+          onclick="setSimSpeed(5.0)"
+          data-speed="5"
+          class="speed-btn ctrl-btn flex-1 mono"
+        >
+          5.0x
+        </button>
+        <button
+          onclick="toggleAudio()"
+          id="btn-audio"
+          class="ctrl-btn mono px-2"
+          title="Toggle audio anthem"
+        >
+          SFX: OFF
+        </button>
+      </div>
+    </aside>
+
+    <!-- BOTTOM-RIGHT HUD: Collapsible Data Statistics -->
+    <aside class="absolute bottom-5 right-5 z-10 w-80 rounded-xl glass-panel p-4">
+      <button
+        onclick="toggleStatsPanel()"
+        class="w-full flex items-center justify-between text-left"
+      >
+        <span class="text-[10px] font-extrabold tracking-widest text-slate-400 uppercase">
+          Simulation Telemetry Data
+        </span>
+        <span
+          id="stats-toggle-icon"
+          class="mono text-[10px] text-cyan-400 font-bold"
+        >
+          HIDE
+        </span>
+      </button>
+      <div
+        id="all-data-stats-container"
+        class="mono mt-2.5 flex flex-col max-h-[38vh] overflow-y-auto pr-1"
+      ></div>
+    </aside>
+
+    <!-- BOTTOM-CENTER: Scenario Selector -->
+    <nav
+      class="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 rounded-2xl glass-panel px-4 py-2.5 flex items-center gap-2.5 max-w-[calc(100vw-44rem)] overflow-x-auto"
     >
-      <div class="unskew flex gap-3 items-center">{{SCENARIO_BUTTONS}}</div>
-    </div>
+      <div class="flex gap-2.5 items-center">{{SCENARIO_BUTTONS}}</div>
+    </nav>
 
-    <!-- Scripts -->
+    <!-- Three.js & Post-Processing -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-
-    <!-- Post Processing via CDN -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
@@ -752,10 +471,8 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 
-    <!-- Tween for camera interpolation -->
+    <!-- Tween & ECharts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
-
-    <!-- ECharts for Telemetry -->
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
 
     <script>
@@ -763,85 +480,144 @@
         /*{{SCENARIOS_DATA}}*/
       ];
 
-      // Debug function to list all scenarios to the console
-      function listAllData() {
-        scenarios.forEach((data, index) => {
-          console.log(`Scenario ${index}:`, data);
-        });
-      }
-      listAllData();
-
       let scene, camera, renderer, composer, controls;
       let targetLayersGroup, cratersGroup, airGroup, rulerGroup;
-      let projectile, shockwave, explosionSphere, boomRing, machCone, airBox;
-      let currentData = scenarios[0];
+      let projectile, shockwave, explosionGroup, explosionCore, explosionShell;
+      let seismicRing, boomRing, machCone, airBox, trajectoryLine, impactLight;
       let activeCrater = null;
-      let dustParticles;
-      let ambientDustParticles;
+      let ambientDustParticles = null;
 
+      // Animated debris particle system (zero per-frame allocations)
+      const DEBRIS_COUNT = 600;
+      let debrisMesh;
+      const debrisPos = new Float32Array(DEBRIS_COUNT * 3);
+      const debrisVel = new Float32Array(DEBRIS_COUNT * 3);
+      const debrisLife = new Float32Array(DEBRIS_COUNT);
+      const debrisScale = new Float32Array(DEBRIS_COUNT);
+      let debrisCursor = 0;
+      const debrisDummy = new THREE.Object3D();
+
+      // Reusable vectors to avoid per-frame GC churn
+      const followDelta = new THREE.Vector3();
+      const shakeOffset = new THREE.Vector3();
+      const hiddenPos = new THREE.Vector3(0, -99999, 0);
+
+      // Trajectory trail buffer
+      const MAX_TRAIL_POINTS = 600;
+      const trailPositions = new Float32Array(MAX_TRAIL_POINTS * 3);
+      let trailCount = 0;
+
+      // Simulation playback state
+      let currentIndex = 0;
+      let currentData = scenarios[0] || null;
       let animState = "IDLE";
-      let clock = new THREE.Clock();
+      let isPaused = false;
+      let audioEnabled = false;
+      let statsCollapsed = false;
+      const clock = new THREE.Clock();
       let simTime = 0;
-      let prevFrame = null;
       let followCam = false;
       let simSpeedMultiplier = 1.0;
       let explosionTriggered = false;
+      let sonicBoomTriggered = false;
       let cameraShake = 0;
-      let boomRingGrowthRate = 15.0; // physics-derived from Mach number at the boom instant
+      let boomRingGrowthRate = 15.0;
+      let lastCraterDepth = -1;
+      let peakScenarioVelocity = 1000;
 
       // Telemetry Graph
-      let telemetryChart;
+      let telemetryChart = null;
       let chartDataTime = [];
       let chartDataVel = [];
+      let lastChartUpdate = 0;
+
+      // Web Audio Synthesizer
+      let audioCtx = null;
+      let anthemNodes = [];
+
+      // Structured stats configuration (no duplicates, clean formatting)
+      const STAT_FIELDS = [
+        { key: "name", label: "Scenario" },
+        { key: "proj_name", label: "Projectile" },
+        { key: "target_name", label: "Target" },
+        { key: "velocity", label: "Impact Velocity", fmt: (v) => v.toFixed(1) + " m/s" },
+        { key: "mach", label: "Impact Mach", fmt: (v) => "M " + v.toFixed(2) },
+        { key: "energy", label: "Kinetic Energy", fmt: (v) => v.toFixed(3) + " GJ" },
+        { key: "dynamic_pressure", label: "Dynamic Pressure", fmt: (v) => (v / 1e9).toFixed(3) + " GPa" },
+        { key: "actual_penetration_depth", label: "Penetration Depth", fmt: (v) => v.toFixed(2) + " m" },
+        { key: "cumulative_breach_depth", label: "Cumulative Breach", fmt: (v) => v.toFixed(2) + " m" },
+        { key: "previous_strike_depth", label: "Prior Strike Depth", fmt: (v) => v.toFixed(2) + " m" },
+        { key: "proj_length", label: "Projectile Length", fmt: (v) => v.toFixed(2) + " m" },
+        { key: "proj_diameter", label: "Projectile Diameter", fmt: (v) => v.toFixed(3) + " m" },
+        { key: "final_rod_length", label: "Final Rod Length", fmt: (v) => v.toFixed(2) + " m" },
+        { key: "erosion_length_lost", label: "Erosion Lost", fmt: (v) => v.toFixed(3) + " m" },
+        { key: "erosion_occurred", label: "Erosion Occurred", fmt: (v) => (v ? "YES" : "NO") },
+        { key: "dynamic_increase_factor", label: "Strain-Rate DIF", fmt: (v) => v.toFixed(2) + "x" },
+        { key: "bar_wave_speed", label: "Bar Wave Speed", fmt: (v) => v.toFixed(1) + " m/s" },
+        { key: "shock_pressure_gpa_peak", label: "Peak Shock Press.", fmt: (v) => v.toFixed(2) + " GPa" },
+        { key: "shock_pulse_duration_us", label: "Shock Pulse Dur.", fmt: (v) => v.toFixed(2) + " us" },
+        { key: "shock_damage_prob_percent", label: "Shock Init. Prob.", fmt: (v) => v.toFixed(1) + "%" },
+        { key: "explosive_mass", label: "Explosive Mass", fmt: (v) => v.toFixed(1) + " kg" },
+        { key: "yield", label: "Explosive Yield", fmt: (v) => (v / 1e9).toFixed(3) + " GJ" },
+        { key: "kinetic_shock_joules", label: "Kinetic Shock", fmt: (v) => (v / 1e6).toFixed(2) + " MJ" },
+        { key: "exp_survives", label: "Payload Survives", fmt: (v) => (v ? "YES" : "NO") },
+        { key: "fail", label: "Premature Det./Fail", fmt: (v) => (v ? "YES" : "NO") },
+        { key: "is_kinetic", label: "Kinetic Rod", fmt: (v) => (v ? "YES" : "NO") },
+        { key: "altitude_ft", label: "Release Altitude", fmt: (v) => v.toFixed(0) + " ft" },
+        { key: "crater_wide_radius", label: "Crater Rim Radius", fmt: (v) => v.toFixed(2) + " m" },
+        { key: "crater_narrow_radius", label: "Shaft Radius", fmt: (v) => v.toFixed(2) + " m" },
+        { key: "regime", label: "Regime" },
+        { key: "summary", label: "Outcome" },
+      ];
 
       function init() {
         const container = document.getElementById("canvas-container");
+
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x05080f);
-        scene.fog = new THREE.Fog(0x05080f, 300, 200000); // Linear fog pushed far back to prevent obscuring zoom
+        scene.background = new THREE.Color(0x04070d);
+        scene.fog = new THREE.FogExp2(0x04070d, 0.00055);
 
         camera = new THREE.PerspectiveCamera(
-          50,
+          48,
           window.innerWidth / window.innerHeight,
           0.1,
-          200000,
+          250000,
         );
         camera.position.set(45, 30, 60);
 
         renderer = new THREE.WebGLRenderer({
-          antialias: false,
+          antialias: true,
           powerPreference: "high-performance",
         });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap; // Soft shadows
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.physicallyCorrectLights = true;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
         container.appendChild(renderer.domElement);
 
-        // Post Processing Bloom
+        // Controlled Post-Processing Bloom (preserves metallic detail while glowing hot plasma)
         const renderScene = new THREE.RenderPass(scene, camera);
         const bloomPass = new THREE.UnrealBloomPass(
           new THREE.Vector2(window.innerWidth, window.innerHeight),
-          1.5,
+          0.55,
           0.4,
-          0.85,
+          0.75,
         );
-        bloomPass.threshold = 0.2;
-        bloomPass.strength = 1.2; // Glowing effect
-        bloomPass.radius = 0.5;
-
         composer = new THREE.EffectComposer(renderer);
         composer.addPass(renderScene);
         composer.addPass(bloomPass);
 
         controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
+        controls.dampingFactor = 0.06;
         controls.target.set(0, -15, 0);
-        controls.maxPolarAngle = Math.PI / 2 + 0.1; // Restrict underground camera flip
-        controls.minDistance = 5;
-        controls.maxDistance = 350;
+        controls.maxPolarAngle = Math.PI * 0.85;
+        controls.minDistance = 4;
+        controls.maxDistance = 600;
 
         setupLighting();
         setupEnvironment();
@@ -855,8 +631,8 @@
 
         setupProjectile();
         setupEffects();
-
         initECharts();
+        setupKeyboardShortcuts();
 
         window.addEventListener("resize", onWindowResize);
         if (scenarios.length > 0) {
@@ -866,194 +642,264 @@
       }
 
       function setupLighting() {
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); // Increased base light
+        const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.55);
         scene.add(ambientLight);
 
-        const hemiLight = new THREE.HemisphereLight(0x0f172a, 0x0f172a, 0.4); // Sky color, ground color
+        const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.65);
         scene.add(hemiLight);
 
-        const dirLight = new THREE.DirectionalLight(0xfff0dd, 2.5); // Warmer, brighter sun
-        dirLight.position.set(50, 100, 50);
-        dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 2048;
-        dirLight.shadow.mapSize.height = 2048;
-        dirLight.shadow.camera.near = 0.5;
-        dirLight.shadow.camera.far = 500;
-        const d = 80;
-        dirLight.shadow.camera.left = -d;
-        dirLight.shadow.camera.right = d;
-        dirLight.shadow.camera.top = d;
-        dirLight.shadow.camera.bottom = -d;
-        scene.add(dirLight);
+        const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.8);
+        keyLight.position.set(55, 110, 60);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 450;
+        const d = 75;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        keyLight.shadow.bias = -0.0004;
+        scene.add(keyLight);
 
-        const fillLight = new THREE.PointLight(0x38bdf8, 1.0, 100); // Cool fill light
-        fillLight.position.set(-30, 20, -30);
-        scene.add(fillLight);
+        // Cool rim light to sculpt metallic edges & fins
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.3);
+        rimLight.position.set(-60, 40, -50);
+        scene.add(rimLight);
+
+        // Dynamic impact / detonation point light
+        impactLight = new THREE.PointLight(0xff7a18, 0, 120, 1.6);
+        impactLight.position.set(0, 0, 0);
+        scene.add(impactLight);
       }
 
-      function createTextSprite(message, color) {
+      function createTextSprite(message, color, scaleX = 18, scaleY = 6) {
         const canvas = document.createElement("canvas");
-        const context = canvas.getContext("2d");
-        canvas.width = 256;
+        const ctx = canvas.getContext("2d");
+        canvas.width = 512;
         canvas.height = 128;
-        context.font = "Bold 36px 'JetBrains Mono', monospace";
-        context.fillStyle = color;
-        context.fillText(message, 10, 50);
+        ctx.font = "700 42px 'JetBrains Mono', monospace";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "rgba(4, 7, 13, 0.65)";
+        ctx.fillRect(0, 22, ctx.measureText(message).width + 32, 84);
+        ctx.fillStyle = color;
+        ctx.fillText(message, 16, 64);
+
         const texture = new THREE.CanvasTexture(canvas);
-        const spriteMaterial = new THREE.SpriteMaterial({
+        texture.minFilter = THREE.LinearFilter;
+        const spriteMat = new THREE.SpriteMaterial({
           map: texture,
           transparent: true,
+          depthWrite: false,
         });
-        const sprite = new THREE.Sprite(spriteMaterial);
-        sprite.scale.set(20, 10, 1);
+        const sprite = new THREE.Sprite(spriteMat);
+        sprite.scale.set(scaleX, scaleY, 1);
         return sprite;
       }
 
+      function createStratumTexture(baseHex, speckleHex, isReinforced) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Stratified geological bands
+        for (let y = 0; y < 256; y += 8) {
+          ctx.fillStyle =
+            y % 16 === 0 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.06)";
+          ctx.fillRect(0, y, 256, 4);
+        }
+
+        // Aggregate / rock grain speckles
+        ctx.fillStyle = speckleHex;
+        for (let i = 0; i < 650; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const sz = Math.random() * 2.5 + 0.7;
+          ctx.globalAlpha = Math.random() * 0.28 + 0.05;
+          ctx.fillRect(x, y, sz, sz);
+        }
+
+        // Subtle steel rebar crosshatch for reinforced concrete
+        if (isReinforced) {
+          ctx.globalAlpha = 0.16;
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 1.5;
+          for (let g = 0; g < 256; g += 32) {
+            ctx.beginPath();
+            ctx.moveTo(g, 0);
+            ctx.lineTo(g, 256);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, g);
+            ctx.lineTo(256, g);
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1.0;
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
       function setupEnvironment() {
-        // Ground Grid with glow
-        const gridHelper = new THREE.GridHelper(200000, 10000, 0x0ea5e9, 0x1e293b);
-        gridHelper.position.y = 0.1;
-        scene.add(gridHelper);
+        // Crisp local tactical grid (eliminates 200km moire aliasing)
+        const gridMajor = new THREE.GridHelper(320, 32, 0x0ea5e9, 0x1e293b);
+        gridMajor.position.y = 0.06;
+        gridMajor.material.transparent = true;
+        gridMajor.material.opacity = 0.45;
+        scene.add(gridMajor);
 
-        // Ground Zero Decal removed per user request
+        const gridMinor = new THREE.GridHelper(120, 60, 0x1e3a5f, 0x0f172a);
+        gridMinor.position.y = 0.04;
+        gridMinor.material.transparent = true;
+        gridMinor.material.opacity = 0.35;
+        scene.add(gridMinor);
 
-        // Volumetric Air Box Container
+        // Subtle surface reticle ring around impact zone
+        const reticleGeo = new THREE.RingGeometry(17.5, 18.0, 64);
+        const reticleMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.25,
+          depthWrite: false,
+        });
+        const reticle = new THREE.Mesh(reticleGeo, reticleMat);
+        reticle.rotation.x = -Math.PI / 2;
+        reticle.position.y = 0.08;
+        scene.add(reticle);
+
         airGroup = new THREE.Group();
         scene.add(airGroup);
       }
 
-      function rebuildRulers(maxAlt) {
-        while (rulerGroup.children.length > 0)
-          rulerGroup.remove(rulerGroup.children[0]);
-
-        // 1. Underground Depth Ruler (0m to 150m with 1m/5m/10m school ruler sub-divisions)
-        const depthLine = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(14, 0, 14),
-            new THREE.Vector3(14, -150, 14),
-          ]),
-          new THREE.LineBasicMaterial({
-            color: 0x38bdf8,
-            transparent: true,
-            opacity: 0.6,
-          }),
-        );
-        rulerGroup.add(depthLine);
-
-        for (let depthY = 0; depthY <= 150; depthY++) {
-          let tickLen = 0.8; // 1m minor tick
-          let tickRadius = 0.08;
-          let isMajor = depthY % 10 === 0;
-          let isMedium = depthY % 5 === 0 && !isMajor;
-
-          if (isMajor) {
-            tickLen = 3.5;
-            tickRadius = 0.2;
-          } else if (isMedium) {
-            tickLen = 2.0;
-            tickRadius = 0.12;
+      function clearGroup(group) {
+        while (group.children.length > 0) {
+          const child = group.children[0];
+          if (child.children && child.children.length > 0) {
+            clearGroup(child);
           }
-
-          let tColor = 0x38bdf8;
-          if (depthY > 30) tColor = 0xfacc15;
-          if (depthY > 80) tColor = 0xf87171;
-
-          const tickGeom = new THREE.CylinderGeometry(
-            tickRadius,
-            tickRadius,
-            tickLen,
-          );
-          tickGeom.rotateZ(Math.PI / 2);
-          const tMat = new THREE.MeshBasicMaterial({ color: tColor });
-          const tick = new THREE.Mesh(tickGeom, tMat);
-
-          tick.position.set(14 + tickLen / 2, -depthY, 14);
-          rulerGroup.add(tick);
-
-          if (isMajor) {
-            const sprite = createTextSprite(
-              depthY + "m",
-              "#" + tColor.toString(16).padStart(6, "0"),
-            );
-            sprite.position.set(14 + tickLen + 3.0, -depthY, 14);
-            rulerGroup.add(sprite);
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            const mats = Array.isArray(child.material)
+              ? child.material
+              : [child.material];
+            mats.forEach((m) => {
+              if (m.map) m.map.dispose();
+              m.dispose();
+            });
           }
-        }
-
-        // 2. Air Altitude Ruler (0m to altLimit with 1m/5m/10m school ruler sub-divisions)
-        let altLimit = Math.max(
-          50,
-          Math.ceil((maxAlt > 0 ? maxAlt : 50) / 10) * 10,
-        );
-        const airLine = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints([
-            new THREE.Vector3(-15, 0, -15),
-            new THREE.Vector3(-15, altLimit, -15),
-          ]),
-          new THREE.LineBasicMaterial({
-            color: 0x0ea5e9,
-            transparent: true,
-            opacity: 0.6,
-          }),
-        );
-        rulerGroup.add(airLine);
-
-        for (let altY = 0; altY <= altLimit; altY++) {
-          let tickLen = 0.8; // 1m minor tick
-          let tickRadius = 0.08;
-          let isMajor = altY % 10 === 0;
-          let isMedium = altY % 5 === 0 && !isMajor;
-
-          if (isMajor) {
-            tickLen = 3.5;
-            tickRadius = 0.2;
-          } else if (isMedium) {
-            tickLen = 2.0;
-            tickRadius = 0.12;
-          }
-
-          const tickGeom = new THREE.CylinderGeometry(
-            tickRadius,
-            tickRadius,
-            tickLen,
-          );
-          tickGeom.rotateZ(Math.PI / 2);
-          const tMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
-          const tick = new THREE.Mesh(tickGeom, tMat);
-
-          tick.position.set(-15 - tickLen / 2, altY, -15);
-          rulerGroup.add(tick);
-
-          if (isMajor && altY > 0) {
-            const sprite = createTextSprite(altY + "m", "#0ea5e9");
-            sprite.position.set(-15 - tickLen - 3.0, altY, -15);
-            rulerGroup.add(sprite);
-          }
+          group.remove(child);
         }
       }
 
-      // USA National Anthem (The Star-Spangled Banner) Web Audio Synthesizer
-      let audioCtx = null;
-      let anthemNodes = [];
+      // High-performance batched ruler (2 draw calls instead of 12,000+ meshes)
+      function rebuildRulers(maxAlt, maxDepth) {
+        clearGroup(rulerGroup);
 
-      // Resume audio context on first user interaction if suspended
-      ["click", "keydown", "pointerdown"].forEach((evt) => {
-        window.addEventListener(
-          evt,
-          () => {
-            if (audioCtx && audioCtx.state === "suspended") {
-              audioCtx.resume().catch(() => {});
-            }
-          },
-          { passive: true },
+        const depthLimit = Math.max(80, Math.ceil((maxDepth + 20) / 10) * 10);
+        const depthStep = depthLimit > 200 ? 5 : 1;
+        const depthVerts = [];
+        const depthColors = [];
+
+        // Vertical depth spine
+        depthVerts.push(18, 0, 18, 18, -depthLimit, 18);
+        const cCyan = new THREE.Color(0x38bdf8);
+        const cAmber = new THREE.Color(0xfacc15);
+        const cRose = new THREE.Color(0xf87171);
+        depthColors.push(cCyan.r, cCyan.g, cCyan.b, cRose.r, cRose.g, cRose.b);
+
+        for (let y = 0; y <= depthLimit; y += depthStep) {
+          const isMajor = y % 10 === 0;
+          const isMed = y % 5 === 0 && !isMajor;
+          const tickLen = isMajor ? 3.2 : isMed ? 1.8 : 0.75;
+          const col = y > 80 ? cRose : y > 30 ? cAmber : cCyan;
+
+          depthVerts.push(18, -y, 18, 18 + tickLen, -y, 18);
+          depthColors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+
+          if (isMajor) {
+            const hex = "#" + col.getHexString();
+            const label = createTextSprite(y + "m", hex, 11, 3.5);
+            label.position.set(18 + tickLen + 4.5, -y, 18);
+            rulerGroup.add(label);
+          }
+        }
+
+        const depthGeo = new THREE.BufferGeometry();
+        depthGeo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(depthVerts, 3),
         );
-      });
+        depthGeo.setAttribute(
+          "color",
+          new THREE.Float32BufferAttribute(depthColors, 3),
+        );
+        rulerGroup.add(
+          new THREE.LineSegments(
+            depthGeo,
+            new THREE.LineBasicMaterial({
+              vertexColors: true,
+              transparent: true,
+              opacity: 0.75,
+            }),
+          ),
+        );
+
+        // Adaptive Air Altitude Ruler (scales cleanly even for 12,000m+ drops)
+        const altLimit = Math.max(50, Math.ceil((maxAlt > 0 ? maxAlt : 50) / 10) * 10);
+        const altMajorStep =
+          altLimit > 5000 ? 1000 : altLimit > 1000 ? 250 : altLimit > 300 ? 50 : 10;
+        const altMinorStep = altMajorStep / 5;
+        const altVerts = [-18, 0, -18, -18, altLimit, -18];
+
+        for (let y = altMinorStep; y <= altLimit; y += altMinorStep) {
+          const isMajor = Math.abs(y % altMajorStep) < 0.001;
+          const tickLen = isMajor ? 3.5 : 1.4;
+          altVerts.push(-18, y, -18, -18 - tickLen, y, -18);
+
+          if (isMajor) {
+            const text = y >= 1000 ? (y / 1000).toFixed(1) + "km" : y + "m";
+            const label = createTextSprite(text, "#38bdf8", 12, 3.8);
+            label.position.set(-18 - tickLen - 5.0, y, -18);
+            rulerGroup.add(label);
+          }
+        }
+
+        const altGeo = new THREE.BufferGeometry();
+        altGeo.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(altVerts, 3),
+        );
+        rulerGroup.add(
+          new THREE.LineSegments(
+            altGeo,
+            new THREE.LineBasicMaterial({
+              color: 0x0ea5e9,
+              transparent: true,
+              opacity: 0.65,
+            }),
+          ),
+        );
+      }
 
       function playAnthem() {
         stopAnthem();
+        if (!audioEnabled) return;
         try {
-          if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
-            console.warn("AudioContext requires user gesture. Anthem playback skipped.");
+          if (
+            navigator.userActivation &&
+            !navigator.userActivation.hasBeenActive
+          ) {
             return;
           }
           audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1061,95 +907,55 @@
             audioCtx.resume().catch(() => {});
           }
 
-          // Star-Spangled Banner Anthem Notes (Frequency in Hz, Duration in Seconds)
           const notes = [
-            { f: 392.0, d: 0.35 }, // G4 (Oh)
-            { f: 329.63, d: 0.35 }, // E4 (say)
-            { f: 261.63, d: 0.6 }, // C4 (can)
-            { f: 329.63, d: 0.6 }, // E4 (you)
-            { f: 392.0, d: 0.6 }, // G4 (see)
-            { f: 523.25, d: 1.1 }, // C5 (by)
-
-            { f: 659.25, d: 0.7 }, // E5 (the)
-            { f: 587.33, d: 0.35 }, // D5 (dawn's)
-            { f: 523.25, d: 0.6 }, // C5 (ear-)
-            { f: 329.63, d: 0.6 }, // E4 (ly)
-            { f: 370.0, d: 0.6 }, // F#4 (light)
-            { f: 392.0, d: 1.1 }, // G4 (what)
-
-            { f: 392.0, d: 0.35 }, // G4 (so)
-            { f: 392.0, d: 0.35 }, // G4 (proud-)
-            { f: 659.25, d: 0.7 }, // E5 (ly)
-            { f: 587.33, d: 0.35 }, // D5 (we)
-            { f: 523.25, d: 0.6 }, // C5 (hailed)
-            { f: 493.88, d: 0.6 }, // B4 (at)
-            { f: 440.0, d: 0.6 }, // A4 (the)
-            { f: 493.88, d: 0.6 }, // B4 (twilight's)
-            { f: 523.25, d: 1.2 }, // C5 (last)
-
-            { f: 523.25, d: 0.35 }, // C5 (gleaming?)
-            { f: 523.25, d: 0.35 }, // C5 (Whose)
-            { f: 659.25, d: 0.6 }, // E5 (broad)
-            { f: 698.46, d: 0.6 }, // F5 (stripes)
-            { f: 783.99, d: 1.0 }, // G5 (and)
-            { f: 783.99, d: 0.6 }, // G5 (bright)
-            { f: 659.25, d: 0.35 }, // E5 (stars)
-            { f: 587.33, d: 0.6 }, // D5 (through)
-            { f: 523.25, d: 0.6 }, // C5 (the)
-            { f: 587.33, d: 1.2 }, // D5 (perilous)
-
-            { f: 659.25, d: 0.6 }, // E5 (fight)
-            { f: 659.25, d: 0.35 }, // E5 (O'er)
-            { f: 587.33, d: 0.35 }, // D5 (the)
-            { f: 523.25, d: 0.6 }, // C5 (ramparts)
-            { f: 493.88, d: 0.6 }, // B4 (we)
-            { f: 440.0, d: 0.6 }, // A4 (watched)
-            { f: 493.88, d: 0.6 }, // B4 (were)
-            { f: 523.25, d: 1.4 }, // C5 (so)
-
-            { f: 523.25, d: 0.35 }, // C5 (gal-)
-            { f: 523.25, d: 0.35 }, // C5 (lant-)
-            { f: 392.0, d: 0.6 }, // G4 (ly)
-            { f: 329.63, d: 0.6 }, // E4 (stream-)
-            { f: 392.0, d: 0.6 }, // G4 (ing?)
-            { f: 523.25, d: 1.4 }, // C5 (!!!)
+            { f: 392.0, d: 0.35 },
+            { f: 329.63, d: 0.35 },
+            { f: 261.63, d: 0.6 },
+            { f: 329.63, d: 0.6 },
+            { f: 392.0, d: 0.6 },
+            { f: 523.25, d: 1.1 },
+            { f: 659.25, d: 0.7 },
+            { f: 587.33, d: 0.35 },
+            { f: 523.25, d: 0.6 },
+            { f: 329.63, d: 0.6 },
+            { f: 370.0, d: 0.6 },
+            { f: 392.0, d: 1.1 },
+            { f: 392.0, d: 0.35 },
+            { f: 392.0, d: 0.35 },
+            { f: 659.25, d: 0.7 },
+            { f: 587.33, d: 0.35 },
+            { f: 523.25, d: 0.6 },
+            { f: 493.88, d: 0.6 },
+            { f: 440.0, d: 0.6 },
+            { f: 493.88, d: 0.6 },
+            { f: 523.25, d: 1.2 },
           ];
 
-          let currentTime = audioCtx.currentTime + 0.05;
+          let t = audioCtx.currentTime + 0.05;
           const masterGain = audioCtx.createGain();
-          masterGain.gain.setValueAtTime(0.18, currentTime);
+          masterGain.gain.setValueAtTime(0.12, t);
           masterGain.connect(audioCtx.destination);
           anthemNodes.push(masterGain);
 
           notes.forEach((n) => {
             const osc = audioCtx.createOscillator();
             const noteGain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(n.f, t);
 
-            // Sawtooth + Brass timbre
-            osc.type = "sawtooth";
-            osc.frequency.setValueAtTime(n.f, currentTime);
-
-            noteGain.gain.setValueAtTime(0.001, currentTime);
-            noteGain.gain.linearRampToValueAtTime(0.2, currentTime + 0.04);
-            noteGain.gain.exponentialRampToValueAtTime(
-              0.001,
-              currentTime + n.d * 0.95,
-            );
+            noteGain.gain.setValueAtTime(0.001, t);
+            noteGain.gain.linearRampToValueAtTime(0.22, t + 0.04);
+            noteGain.gain.exponentialRampToValueAtTime(0.001, t + n.d * 0.95);
 
             osc.connect(noteGain);
             noteGain.connect(masterGain);
+            osc.start(t);
+            osc.stop(t + n.d);
 
-            osc.start(currentTime);
-            osc.stop(currentTime + n.d);
-
-            anthemNodes.push(osc);
-            anthemNodes.push(noteGain);
-
-            currentTime += n.d;
+            anthemNodes.push(osc, noteGain);
+            t += n.d;
           });
-        } catch (e) {
-          console.log("AudioContext initialized on user gesture:", e);
-        }
+        } catch (e) {}
       }
 
       function stopAnthem() {
@@ -1160,48 +966,43 @@
           } catch (e) {}
         });
         anthemNodes = [];
-        if (audioCtx && audioCtx.state !== "closed") {
-          try {
-            audioCtx.close();
-          } catch (e) {}
+        if (audioCtx) {
+          if (audioCtx.state !== "closed") {
+            audioCtx.close().catch(() => {});
+          }
+          audioCtx = null;
         }
       }
 
       function computePlanckBlackbodyColor(tempKelvin, baseColorHex) {
-        // Converts Temperature (Kelvin) to Planck blackbody radiation RGB emission
-        // < 500 K: Base metal finish
-        // 500 K - 900 K: Incipient red heat (0x7f1d1d to 0xd97706)
-        // 900 K - 1500 K: Cherry red to bright orange (0xf97316)
-        // 1500 K - 2200 K: Incandescent yellow-white (0xfffbeb)
-        // > 2200 K: Radiant plasma white-blue (0xe0f2fe)
         const baseColor = new THREE.Color(baseColorHex);
         const radColor = new THREE.Color();
 
         if (tempKelvin < 500) {
           radColor.copy(baseColor);
         } else if (tempKelvin < 900) {
-          const t = (tempKelvin - 500) / 400;
-          radColor.lerpColors(baseColor, new THREE.Color(0xd97706), t);
-        } else if (tempKelvin < 1500) {
-          const t = (tempKelvin - 900) / 600;
           radColor.lerpColors(
-            new THREE.Color(0xd97706),
+            baseColor,
+            new THREE.Color(0xb91c1c),
+            (tempKelvin - 500) / 400,
+          );
+        } else if (tempKelvin < 1500) {
+          radColor.lerpColors(
+            new THREE.Color(0xb91c1c),
             new THREE.Color(0xf97316),
-            t,
+            (tempKelvin - 900) / 600,
           );
         } else if (tempKelvin < 2200) {
-          const t = (tempKelvin - 1500) / 700;
           radColor.lerpColors(
             new THREE.Color(0xf97316),
-            new THREE.Color(0xfffbeb),
-            t,
+            new THREE.Color(0xfef3c7),
+            (tempKelvin - 1500) / 700,
           );
         } else {
-          const t = Math.min(1.0, (tempKelvin - 2200) / 1000);
           radColor.lerpColors(
-            new THREE.Color(0xfffbeb),
+            new THREE.Color(0xfef3c7),
             new THREE.Color(0xe0f2fe),
-            t,
+            Math.min(1.0, (tempKelvin - 2200) / 1000),
           );
         }
         return radColor;
@@ -1226,23 +1027,19 @@
         nonIndexed.forEach((g) => {
           const p = g.attributes.position.array;
           positions.set(p, offsetPos);
-
           if (g.attributes.normal) {
             normals.set(g.attributes.normal.array, offsetPos);
           }
           if (g.attributes.uv) {
             uvs.set(g.attributes.uv.array, offsetUv);
+            offsetUv += g.attributes.uv.array.length;
           }
-
           offsetPos += p.length;
-          if (g.attributes.uv) offsetUv += g.attributes.uv.array.length;
+          g.dispose();
         });
 
         const merged = new THREE.BufferGeometry();
-        merged.setAttribute(
-          "position",
-          new THREE.BufferAttribute(positions, 3),
-        );
+        merged.setAttribute("position", new THREE.BufferAttribute(positions, 3));
         merged.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
         merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
         merged.computeVertexNormals();
@@ -1261,81 +1058,114 @@
         const yBodyEnd = yBodyStart + bodyLen;
         const yTailEnd = halfLen;
 
-        // 1. Ogive nose curve (pointing down along -Y)
         points.push(new THREE.Vector2(0, yNose));
-        const noseSteps = 12;
-        for (let i = 1; i <= noseSteps; i++) {
-          const t = i / noseSteps;
-          const r = pRadius * Math.sin(t * Math.PI * 0.5);
-          const y = yNose + t * noseLen;
-          points.push(new THREE.Vector2(r, y));
+        for (let i = 1; i <= 14; i++) {
+          const t = i / 14;
+          points.push(
+            new THREE.Vector2(
+              pRadius * Math.sin(t * Math.PI * 0.5),
+              yNose + t * noseLen,
+            ),
+          );
         }
 
-        // 2. Main cylinder body with structural reinforcement ring
         points.push(new THREE.Vector2(pRadius, yBodyStart));
         points.push(new THREE.Vector2(pRadius, yBodyEnd * 0.5));
-        points.push(new THREE.Vector2(pRadius * 1.03, yBodyEnd * 0.52));
-        points.push(new THREE.Vector2(pRadius * 1.03, yBodyEnd * 0.55));
-        points.push(new THREE.Vector2(pRadius, yBodyEnd * 0.57));
+        points.push(new THREE.Vector2(pRadius * 1.04, yBodyEnd * 0.52));
+        points.push(new THREE.Vector2(pRadius * 1.04, yBodyEnd * 0.56));
+        points.push(new THREE.Vector2(pRadius, yBodyEnd * 0.58));
         points.push(new THREE.Vector2(pRadius, yBodyEnd));
-
-        // 3. Boat-tail tapered tail cone
         points.push(new THREE.Vector2(pRadius * 0.7, yTailEnd - tailLen * 0.2));
         points.push(new THREE.Vector2(pRadius * 0.5, yTailEnd));
         points.push(new THREE.Vector2(0, yTailEnd));
 
-        const bodyGeom = new THREE.LatheGeometry(points, 32);
-        const geometries = [bodyGeom];
+        const geometries = [new THREE.LatheGeometry(points, 36)];
 
-        // 4. Tail Fins (4 Grid/Planar Fins at 90-degree intervals)
+        // Tail fins (4x at 90 deg)
         const finW = pRadius * 1.8;
-        const finH = tailLen * 0.8;
+        const finH = tailLen * 0.85;
         const finT = pRadius * 0.12;
-
         for (let a = 0; a < 4; a++) {
           const angle = (a * Math.PI) / 2;
           const finGeom = new THREE.BoxGeometry(finT, finH, finW);
-          const posX = Math.cos(angle) * (pRadius * 0.5 + finW / 2);
-          const posZ = Math.sin(angle) * (pRadius * 0.5 + finW / 2);
-          const posY = yBodyEnd + finH * 0.3;
-
           finGeom.rotateY(-angle);
-          finGeom.translate(posX, posY, posZ);
+          finGeom.translate(
+            Math.cos(angle) * (pRadius * 0.5 + finW / 2),
+            yBodyEnd + finH * 0.3,
+            Math.sin(angle) * (pRadius * 0.5 + finW / 2),
+          );
           geometries.push(finGeom);
         }
 
-        // 5. Longitudinal Body Strakes (4 guiding ribs around mid body)
+        // Longitudinal body strakes (4x at 45 deg offset)
         const strakeT = pRadius * 0.12;
         const strakeH = bodyLen * 0.5;
         const strakeW = pRadius * 0.25;
-
         for (let a = 0; a < 4; a++) {
           const angle = (a * Math.PI) / 2 + Math.PI / 4;
           const strakeGeom = new THREE.BoxGeometry(strakeT, strakeH, strakeW);
-          const posX = Math.cos(angle) * (pRadius + strakeT / 2);
-          const posZ = Math.sin(angle) * (pRadius + strakeT / 2);
-          const posY = yBodyStart + bodyLen * 0.4;
-
           strakeGeom.rotateY(-angle);
-          strakeGeom.translate(posX, posY, posZ);
+          strakeGeom.translate(
+            Math.cos(angle) * (pRadius + strakeT / 2),
+            yBodyStart + bodyLen * 0.4,
+            Math.sin(angle) * (pRadius + strakeT / 2),
+          );
           geometries.push(strakeGeom);
         }
 
         return mergeGeometriesSimple(geometries);
       }
 
+      function createKineticRodGeometry(pRadius, pLength) {
+        const halfLen = pLength / 2;
+        const tipLen = pLength * 0.18;
+        const points = [
+          new THREE.Vector2(0, -halfLen),
+          new THREE.Vector2(pRadius * 0.45, -halfLen + tipLen * 0.45),
+          new THREE.Vector2(pRadius, -halfLen + tipLen),
+          new THREE.Vector2(pRadius, halfLen * 0.85),
+          new THREE.Vector2(pRadius * 1.15, halfLen),
+          new THREE.Vector2(0, halfLen),
+        ];
+        const geometries = [new THREE.LatheGeometry(points, 32)];
+
+        // Stabilizer flare fins
+        const finW = pRadius * 1.3;
+        const finH = pLength * 0.14;
+        const finT = pRadius * 0.1;
+        for (let a = 0; a < 4; a++) {
+          const angle = (a * Math.PI) / 2;
+          const finGeom = new THREE.BoxGeometry(finT, finH, finW);
+          finGeom.rotateY(-angle);
+          finGeom.translate(
+            Math.cos(angle) * (pRadius + finW * 0.35),
+            halfLen - finH * 0.5,
+            Math.sin(angle) * (pRadius + finW * 0.35),
+          );
+          geometries.push(finGeom);
+        }
+        return mergeGeometriesSimple(geometries);
+      }
+
+      function buildProjectileGeometry(data) {
+        const diameter = (data && data.proj_diameter) || 0.8;
+        const length = (data && data.proj_length) || 6.2;
+        const radius = Math.max(0.12, diameter / 2.0);
+        return data && data.is_kinetic
+          ? createKineticRodGeometry(radius, length)
+          : createGBU57Geometry(radius, length);
+      }
+
       function setupProjectile() {
-        let pRadius = currentData.proj_diameter / 2.0;
-        const projGeom = createGBU57Geometry(pRadius, currentData.proj_length);
-        // Premium material - Glowing Projectile
+        const projGeom = buildProjectileGeometry(currentData);
         const projMat = new THREE.MeshPhysicalMaterial({
-          color: 0x00ffff,
-          metalness: 0.3,
-          roughness: 0.2,
-          clearcoat: 0.8,
-          clearcoatRoughness: 0.1,
-          emissive: 0x00ffff,
-          emissiveIntensity: 10.0,
+          color: 0x94a3b8,
+          metalness: 0.82,
+          roughness: 0.24,
+          clearcoat: 0.65,
+          clearcoatRoughness: 0.15,
+          emissive: 0x0ea5e9,
+          emissiveIntensity: 0.28,
         });
         projectile = new THREE.Mesh(projGeom, projMat);
         projectile.castShadow = true;
@@ -1344,167 +1174,341 @@
       }
 
       function setupEffects() {
-        const shockGeom = new THREE.SphereGeometry(4.0, 32, 32);
+        // Impact kinetic shockwave wireframe sphere
+        const shockGeom = new THREE.SphereGeometry(3.5, 28, 20);
         const shockMat = new THREE.MeshBasicMaterial({
-          color: 0xef4444,
+          color: 0xf43f5e,
           transparent: true,
-          opacity: 0.6,
+          opacity: 0.55,
           wireframe: true,
+          depthWrite: false,
         });
         shockwave = new THREE.Mesh(shockGeom, shockMat);
         shockwave.visible = false;
         scene.add(shockwave);
 
-        const expGeom = new THREE.SphereGeometry(5.0, 32, 32);
-        const expMat = new THREE.MeshPhysicalMaterial({
-          color: 0xf97316,
-          emissive: 0xf97316,
-          emissiveIntensity: 2.0,
-          transparent: true,
-          opacity: 0.9,
-        });
-        explosionSphere = new THREE.Mesh(expGeom, expMat);
-        explosionSphere.visible = false;
-        scene.add(explosionSphere);
+        // Multi-layered underground detonation group
+        explosionGroup = new THREE.Group();
+        explosionCore = new THREE.Mesh(
+          new THREE.SphereGeometry(2.6, 28, 28),
+          new THREE.MeshBasicMaterial({
+            color: 0xfffbeb,
+            transparent: true,
+            opacity: 0.95,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        explosionShell = new THREE.Mesh(
+          new THREE.SphereGeometry(4.5, 32, 32),
+          new THREE.MeshPhysicalMaterial({
+            color: 0xf97316,
+            emissive: 0xea580c,
+            emissiveIntensity: 2.2,
+            roughness: 0.4,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+          }),
+        );
+        seismicRing = new THREE.Mesh(
+          new THREE.RingGeometry(4.2, 5.2, 64),
+          new THREE.MeshBasicMaterial({
+            color: 0xfdba74,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.75,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        seismicRing.rotation.x = Math.PI / 2;
+        explosionGroup.add(explosionCore, explosionShell, seismicRing);
+        explosionGroup.visible = false;
+        scene.add(explosionGroup);
 
-        // Refractive sonic boom
-        const ringGeom = new THREE.RingGeometry(1, 2.5, 64);
+        // Sonic boom condensation ring
+        const ringGeom = new THREE.RingGeometry(1.1, 2.6, 64);
         const ringMat = new THREE.MeshBasicMaterial({
-          color: 0xa5f3fc,
+          color: 0xbae6fd,
           side: THREE.DoubleSide,
           transparent: true,
           opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
         });
         boomRing = new THREE.Mesh(ringGeom, ringMat);
-        boomRing.rotation.x = Math.PI / 2;
         boomRing.visible = false;
         scene.add(boomRing);
 
         // Volumetric Prandtl-Glauert Supersonic Mach Vapor Cone
         const machConeGroup = new THREE.Group();
-
-        // 1. Core High-Pressure Compression Cone (Vertex gradient: High opacity at tip, fading at base)
         const coneGeom = new THREE.ConeGeometry(3.5, 12.0, 32, 16, true);
         const posAttr = coneGeom.attributes.position;
         const colors = [];
-        const baseVaporColor = new THREE.Color(0x38bdf8); // Atmospheric cyan-blue vapor
-        const tipIntenseColor = new THREE.Color(0xf0f9ff); // Bright shock compression tip
+        const baseVaporColor = new THREE.Color(0x38bdf8);
+        const tipIntenseColor = new THREE.Color(0xf0f9ff);
 
         for (let i = 0; i < posAttr.count; i++) {
           const y = posAttr.getY(i);
-          // t = 1 at tip (y = +6), t = 0 at base (y = -6)
-          const t = Math.max(0, Math.min(1, (y - -6.0) / 12.0));
+          const t = Math.max(0, Math.min(1, (y + 6.0) / 12.0));
           const c = new THREE.Color().lerpColors(
             baseVaporColor,
             tipIntenseColor,
-            Math.pow(t, 2.0),
+            t * t,
           );
-          // Multiply RGB by t^1.5 so alpha/brightness vanishes towards base
           const intensity = Math.pow(t, 1.5);
           colors.push(c.r * intensity, c.g * intensity, c.b * intensity);
         }
-        coneGeom.setAttribute(
-          "color",
-          new THREE.Float32BufferAttribute(colors, 3),
-        );
+        coneGeom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
 
-        const coneMat = new THREE.MeshBasicMaterial({
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.32,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        });
-        const innerCone = new THREE.Mesh(coneGeom, coneMat);
-        innerCone.rotation.x = Math.PI; // point down towards projectile nose
+        const innerCone = new THREE.Mesh(
+          coneGeom,
+          new THREE.MeshBasicMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.34,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        innerCone.rotation.x = Math.PI;
         machConeGroup.add(innerCone);
 
-        // 2. Outer Soft Vapor Condensation Envelope
-        const outerGeom = new THREE.ConeGeometry(4.8, 14.0, 32, 1, true);
-        const outerMat = new THREE.MeshBasicMaterial({
-          color: 0x0284c7,
-          transparent: true,
-          opacity: 0.08,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        });
-        const outerCone = new THREE.Mesh(outerGeom, outerMat);
+        const outerCone = new THREE.Mesh(
+          new THREE.ConeGeometry(4.8, 14.0, 32, 1, true),
+          new THREE.MeshBasicMaterial({
+            color: 0x0284c7,
+            transparent: true,
+            opacity: 0.09,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
         outerCone.rotation.x = Math.PI;
         machConeGroup.add(outerCone);
 
-        // 3. Supersonic Condensation Dust / Vapor Swarm Particles
         const machDustGeo = new THREE.BufferGeometry();
-        const machDustCount = 350;
-        const machDustPos = new Float32Array(machDustCount * 3);
-        for (let i = 0; i < machDustCount; i++) {
+        const machDustPos = new Float32Array(300 * 3);
+        for (let i = 0; i < 300; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const h = Math.random(); // 0 at tip to 1 at base
+          const h = Math.random();
           const r = h * 4.2 * Math.random();
           machDustPos[i * 3] = Math.cos(angle) * r;
-          machDustPos[i * 3 + 1] = -6.0 + h * 12.0; // extending UPWARDS from apex (-6) to base (+6)
+          machDustPos[i * 3 + 1] = -6.0 + h * 12.0;
           machDustPos[i * 3 + 2] = Math.sin(angle) * r;
         }
         machDustGeo.setAttribute(
           "position",
           new THREE.BufferAttribute(machDustPos, 3),
         );
-        const machDustMat = new THREE.PointsMaterial({
-          color: 0x7dd3fc,
-          size: 0.5,
-          transparent: true,
-          opacity: 0.3,
-          blending: THREE.AdditiveBlending,
-        });
-        const machDust = new THREE.Points(machDustGeo, machDustMat);
-        machConeGroup.add(machDust);
-
+        machConeGroup.add(
+          new THREE.Points(
+            machDustGeo,
+            new THREE.PointsMaterial({
+              color: 0x7dd3fc,
+              size: 0.45,
+              transparent: true,
+              opacity: 0.3,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            }),
+          ),
+        );
         machCone = machConeGroup;
         machCone.visible = false;
         scene.add(machCone);
 
-        // Volumetric dust particles (InstancedMesh for high performance)
-        const dustGeom = new THREE.DodecahedronGeometry(0.3, 0);
-        const dustMat = new THREE.MeshStandardMaterial({
-          color: 0x888888,
-          roughness: 0.9,
-        });
-        dustParticles = new THREE.InstancedMesh(dustGeom, dustMat, 1000);
-        dustParticles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        // Glowing Trajectory Trail
+        const trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute(
+          "position",
+          new THREE.BufferAttribute(trailPositions, 3),
+        );
+        trailGeo.setDrawRange(0, 0);
+        trajectoryLine = new THREE.Line(
+          trailGeo,
+          new THREE.LineBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.65,
+          }),
+        );
+        trajectoryLine.frustumCulled = false;
+        scene.add(trajectoryLine);
 
-        const dummy = new THREE.Object3D();
-        for (let i = 0; i < 1000; i++) {
-          dummy.position.set(0, -9999, 0); // Hide initially
-          dummy.updateMatrix();
-          dustParticles.setMatrixAt(i, dummy.matrix);
-        }
-        dustParticles.instanceMatrix.needsUpdate = true;
-        scene.add(dustParticles);
+        // Animated Debris / Ejecta InstancedMesh
+        const debrisGeom = new THREE.DodecahedronGeometry(0.28, 0);
+        const debrisMat = new THREE.MeshStandardMaterial({
+          color: 0x94a3b8,
+          roughness: 0.85,
+          metalness: 0.1,
+        });
+        debrisMesh = new THREE.InstancedMesh(debrisGeom, debrisMat, DEBRIS_COUNT);
+        debrisMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        resetDebris();
+        scene.add(debrisMesh);
       }
 
+      function resetDebris() {
+        debrisLife.fill(0);
+        debrisCursor = 0;
+        debrisDummy.position.copy(hiddenPos);
+        debrisDummy.scale.set(0.001, 0.001, 0.001);
+        debrisDummy.updateMatrix();
+        for (let i = 0; i < DEBRIS_COUNT; i++) {
+          debrisMesh.setMatrixAt(i, debrisDummy.matrix);
+        }
+        debrisMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      function spawnDebrisBurst(x, y, z, count, speedScale) {
+        for (let n = 0; n < count; n++) {
+          const i = debrisCursor;
+          debrisCursor = (debrisCursor + 1) % DEBRIS_COUNT;
+          const idx = i * 3;
+          const angle = Math.random() * Math.PI * 2;
+          const horiz = (0.4 + Math.random() * 1.4) * speedScale;
+          debrisPos[idx] = x + (Math.random() - 0.5) * 1.6;
+          debrisPos[idx + 1] = y + (Math.random() - 0.5) * 1.2;
+          debrisPos[idx + 2] = z + (Math.random() - 0.5) * 1.6;
+          debrisVel[idx] = Math.cos(angle) * horiz;
+          debrisVel[idx + 1] = (0.6 + Math.random() * 1.8) * speedScale;
+          debrisVel[idx + 2] = Math.sin(angle) * horiz;
+          debrisLife[i] = 0.7 + Math.random() * 1.1;
+          debrisScale[i] = 0.5 + Math.random() * 1.4;
+        }
+      }
+
+      function updateDebris(dt) {
+        let dirty = false;
+        for (let i = 0; i < DEBRIS_COUNT; i++) {
+          if (debrisLife[i] <= 0) continue;
+          dirty = true;
+          debrisLife[i] -= dt;
+          const idx = i * 3;
+          if (debrisLife[i] <= 0) {
+            debrisDummy.position.copy(hiddenPos);
+            debrisDummy.scale.set(0.001, 0.001, 0.001);
+            debrisDummy.updateMatrix();
+            debrisMesh.setMatrixAt(i, debrisDummy.matrix);
+            continue;
+          }
+          debrisVel[idx + 1] -= 18.0 * dt; // Gravity
+          debrisPos[idx] += debrisVel[idx] * dt;
+          debrisPos[idx + 1] += debrisVel[idx + 1] * dt;
+          debrisPos[idx + 2] += debrisVel[idx + 2] * dt;
+
+          const s = debrisScale[i] * Math.min(1, debrisLife[i] * 1.4);
+          debrisDummy.position.set(
+            debrisPos[idx],
+            debrisPos[idx + 1],
+            debrisPos[idx + 2],
+          );
+          debrisDummy.scale.set(s, s, s);
+          debrisDummy.rotation.set(debrisLife[i] * 3, debrisLife[i] * 2, 0);
+          debrisDummy.updateMatrix();
+          debrisMesh.setMatrixAt(i, debrisDummy.matrix);
+        }
+        if (dirty) {
+          debrisMesh.instanceMatrix.needsUpdate = true;
+        }
+      }
+
+      function appendTrailPoint(x, y, z) {
+        if (trailCount >= MAX_TRAIL_POINTS) return;
+        const idx = trailCount * 3;
+        if (trailCount > 0) {
+          const dx = x - trailPositions[idx - 3];
+          const dy = y - trailPositions[idx - 2];
+          const dz = z - trailPositions[idx - 1];
+          if (dx * dx + dy * dy + dz * dz < 0.25) return;
+        }
+        trailPositions[idx] = x;
+        trailPositions[idx + 1] = y;
+        trailPositions[idx + 2] = z;
+        trailCount++;
+        trajectoryLine.geometry.setDrawRange(0, trailCount);
+        trajectoryLine.geometry.attributes.position.needsUpdate = true;
+      }
+
+      function resetTrail() {
+        trailCount = 0;
+        trajectoryLine.geometry.setDrawRange(0, 0);
+      }
+
+      // --- UI Controls ---
       function toggleFollowCam() {
         followCam = !followCam;
         const btn = document.getElementById("btn-follow");
-        btn.innerText = followCam ? "Follow Cam: ON" : "Follow Cam: OFF";
-        btn.className = followCam
-          ? "px-2 py-2 rounded bg-emerald-900/80 hover:bg-emerald-500 hover:text-black font-semibold text-xs border border-emerald-500 transition"
-          : "px-2 py-2 rounded bg-slate-800/80 hover:bg-cyan-500 hover:text-black font-semibold text-xs border border-slate-600 transition";
+        btn.innerText = followCam ? "Follow: ON" : "Follow: OFF";
+        btn.classList.toggle("active", followCam);
+      }
+
+      function togglePause() {
+        isPaused = !isPaused;
+        const btn = document.getElementById("btn-pause");
+        btn.innerText = isPaused ? "Resume" : "Pause";
+        btn.classList.toggle("active", isPaused);
+      }
+
+      function replayScenario() {
+        if (scenarios.length > 0) {
+          isPaused = false;
+          const btn = document.getElementById("btn-pause");
+          btn.innerText = "Pause";
+          btn.classList.remove("active");
+          selectScenario(currentIndex);
+        }
+      }
+
+      function toggleAudio() {
+        audioEnabled = !audioEnabled;
+        const btn = document.getElementById("btn-audio");
+        btn.innerText = audioEnabled ? "SFX: ON" : "SFX: OFF";
+        btn.classList.toggle("active", audioEnabled);
+        if (!audioEnabled) stopAnthem();
+      }
+
+      function toggleStatsPanel() {
+        statsCollapsed = !statsCollapsed;
+        const container = document.getElementById("all-data-stats-container");
+        const icon = document.getElementById("stats-toggle-icon");
+        container.style.display = statsCollapsed ? "none" : "flex";
+        icon.innerText = statsCollapsed ? "SHOW" : "HIDE";
       }
 
       function setSimSpeed(speed) {
         simSpeedMultiplier = speed;
+        document.querySelectorAll(".speed-btn").forEach((btn) => {
+          btn.classList.toggle("active", parseFloat(btn.dataset.speed) === speed);
+        });
+      }
+
+      function setupKeyboardShortcuts() {
+        window.addEventListener("keydown", (e) => {
+          if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            togglePause();
+          } else if (e.key === "r" || e.key === "R") {
+            replayScenario();
+          } else if (e.key === "f" || e.key === "F") {
+            toggleFollowCam();
+          }
+        });
       }
 
       function smoothCameraMove(px, py, pz, tx, ty, tz) {
-        controls.enableDamping = false; // Prevent fighting during tween
+        controls.enableDamping = false;
         new TWEEN.Tween(camera.position)
-          .to({ x: px, y: py, z: pz }, 1000)
+          .to({ x: px, y: py, z: pz }, 900)
           .easing(TWEEN.Easing.Cubic.InOut)
           .start();
-
         new TWEEN.Tween(controls.target)
-          .to({ x: tx, y: ty, z: tz }, 1000)
+          .to({ x: tx, y: ty, z: tz }, 900)
           .easing(TWEEN.Easing.Cubic.InOut)
           .onComplete(() => {
             controls.enableDamping = true;
@@ -1512,25 +1516,33 @@
           .start();
       }
 
+      // --- Telemetry ECharts ---
       function initECharts() {
-        if (!echarts) return;
-        telemetryChart = echarts.init(
-          document.getElementById("telemetry-chart"),
-        );
-
-        const option = {
+        if (typeof echarts === "undefined") return;
+        telemetryChart = echarts.init(document.getElementById("telemetry-chart"));
+        telemetryChart.setOption({
           backgroundColor: "transparent",
-          tooltip: { trigger: "axis" },
-          grid: { left: 5, right: 5, top: 10, bottom: 5, containLabel: false },
+          tooltip: {
+            trigger: "axis",
+            backgroundColor: "rgba(15, 23, 42, 0.92)",
+            borderColor: "rgba(56, 189, 248, 0.4)",
+            textStyle: { color: "#e2e8f0", fontSize: 10, fontFamily: "JetBrains Mono" },
+            valueFormatter: (v) => Number(v).toFixed(1) + " m/s",
+          },
+          grid: { left: 34, right: 8, top: 10, bottom: 16 },
           xAxis: {
             type: "category",
-            show: false,
             data: chartDataTime,
+            axisLine: { lineStyle: { color: "#334155" } },
+            axisLabel: { color: "#64748b", fontSize: 8 },
+            axisTick: { show: false },
           },
           yAxis: {
             type: "value",
-            show: false,
             min: 0,
+            splitNumber: 3,
+            splitLine: { lineStyle: { color: "rgba(51, 65, 85, 0.35)" } },
+            axisLabel: { color: "#64748b", fontSize: 8 },
           },
           series: [
             {
@@ -1538,18 +1550,17 @@
               type: "line",
               smooth: true,
               symbol: "none",
-              itemStyle: { color: "#38bdf8" },
+              lineStyle: { width: 2, color: "#38bdf8" },
               areaStyle: {
                 color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                  { offset: 0, color: "rgba(56, 189, 248, 0.5)" },
+                  { offset: 0, color: "rgba(56, 189, 248, 0.42)" },
                   { offset: 1, color: "rgba(56, 189, 248, 0.0)" },
                 ]),
               },
               data: chartDataVel,
             },
           ],
-        };
-        telemetryChart.setOption(option);
+        });
       }
 
       function updateChart() {
@@ -1560,129 +1571,140 @@
         });
       }
 
-      function tweenNumber(elId, newVal, formatFn) {
-        const el = document.getElementById(elId);
-        if (el) {
-          el.innerText = formatFn(newVal);
-          el.setAttribute("data-val", newVal);
-        }
+      function setHudState(label, colorClass) {
+        const pill = document.getElementById("hud-state-pill");
+        pill.innerText = label;
+        pill.className =
+          "mono text-[9px] font-bold px-2 py-0.5 rounded border tracking-wider uppercase " +
+          colorClass;
       }
 
       function updateHUD(frame) {
-        tweenNumber("hud-velocity", frame.v, (v) => v.toFixed(1) + " m/s");
+        const vel = frame.v || 0;
+        const mach = frame.m || 0;
+        document.getElementById("hud-velocity").innerText = vel.toFixed(1) + " m/s";
+        document.getElementById("hud-mach").innerText = "M " + mach.toFixed(2);
 
+        // Update velocity progress bar (previously never updated)
+        const vPct = Math.min(100, (vel / Math.max(1, peakScenarioVelocity)) * 100);
+        const vBar = document.getElementById("bar-velocity");
+        vBar.style.width = vPct.toFixed(1) + "%";
+        vBar.className =
+          mach >= 1.0
+            ? "bg-amber-400 h-full progress-bar rounded-full"
+            : "bg-cyan-400 h-full progress-bar rounded-full";
+
+        // Dynamic pressure bar scaled so 80% = casing yield strength
         if (frame.p !== undefined) {
           const pressureGPa = frame.p / 1e9;
-          tweenNumber("hud-pressure", pressureGPa, (p) => p.toFixed(2) + " GPa");
-          const yieldLim = (currentData.proj_yield_strength || 1.5e9) / 1e9; // GPa
-          const pPct = Math.min(100, (pressureGPa / yieldLim) * 100);
-          document.getElementById("bar-pressure").style.width = pPct + "%";
+          document.getElementById("hud-pressure").innerText =
+            pressureGPa.toFixed(2) + " GPa";
+          const yieldLim = (currentData.proj_yield_strength || 1.5e9) / 1e9;
+          const pPct = Math.min(100, (pressureGPa / (yieldLim * 1.25)) * 100);
+          const pBar = document.getElementById("bar-pressure");
+          pBar.style.width = pPct.toFixed(1) + "%";
 
-          if (pressureGPa > yieldLim)
-            document.getElementById("bar-pressure").className =
-              "bg-rose-500 h-full progress-bar";
-          else if (pPct > 80)
-            document.getElementById("bar-pressure").className =
-              "bg-amber-400 h-full progress-bar";
-          else
-            document.getElementById("bar-pressure").className =
-              "bg-cyan-400 h-full progress-bar";
+          if (pressureGPa >= yieldLim) {
+            pBar.className = "bg-rose-500 h-full progress-bar rounded-full";
+          } else if (pressureGPa >= yieldLim * 0.75) {
+            pBar.className = "bg-amber-400 h-full progress-bar rounded-full";
+          } else {
+            pBar.className = "bg-cyan-400 h-full progress-bar rounded-full";
+          }
         }
 
-        tweenNumber("hud-depth", Math.abs(frame.y), (y) => y.toFixed(2) + " m");
+        document.getElementById("hud-depth").innerText =
+          Math.abs(frame.y || 0).toFixed(2) + " m";
         document.getElementById("hud-depth-label").innerText =
           animState === "DROPPING" ? "ALTITUDE" : "PENETRATION DEPTH";
 
-        if (animState === "PENETRATING") {
-          tweenNumber("hud-gforce", frame.g ?? 0, (g) => g.toFixed(0) + " G");
+        document.getElementById("hud-gforce").innerText =
+          animState === "PENETRATING"
+            ? (frame.g || 0).toFixed(0) + " G"
+            : (frame.g || 0).toFixed(1) + " G";
 
-          // Thermal heat glow mapping is handled in the main render loop for the 3D mesh
-        }
-
-        // CEB-FIP DIF / WAPM erosion phase telemetry (penetration-phase only)
         if (frame.dif !== undefined) {
-          tweenNumber("hud-dif", frame.dif, (d) => d.toFixed(2) + "x");
+          document.getElementById("hud-dif").innerText = frame.dif.toFixed(2) + "x";
         }
         if (frame.rl !== undefined) {
-          tweenNumber("hud-length", frame.rl, (l) => l.toFixed(2) + " m");
+          document.getElementById("hud-length").innerText = frame.rl.toFixed(2) + " m";
         }
         if (frame.e !== undefined) {
           const phaseEl = document.getElementById("hud-phase");
           phaseEl.innerText = frame.e ? "ERODING (WAPM)" : "RIGID";
           phaseEl.className = frame.e
-            ? "text-purple-300 font-bold text-sm"
-            : "text-cyan-300 font-bold text-sm";
+            ? "text-purple-300 font-bold text-xs truncate"
+            : "text-cyan-300 font-bold text-xs truncate";
         }
 
-        // Update ECharts
-        chartDataTime.push(frame.t !== undefined ? frame.t.toFixed(2) : "");
-        chartDataVel.push(frame.v);
-
-        if (chartDataTime.length > 100) {
-          chartDataTime.shift();
-          chartDataVel.shift();
-        }
-
-        // Throttle chart updates slightly to prevent layout thrashing on fast sims
-        let now = Date.now();
-        if (!window.lastChartUpdate || now - window.lastChartUpdate > 100) {
+        // Throttled chart push
+        const now = performance.now();
+        if (now - lastChartUpdate > 85) {
+          chartDataTime.push(frame.t !== undefined ? frame.t.toFixed(2) + "s" : "");
+          chartDataVel.push(Number(vel.toFixed(1)));
+          if (chartDataTime.length > 90) {
+            chartDataTime.shift();
+            chartDataVel.shift();
+          }
           updateChart();
-          window.lastChartUpdate = now;
+          lastChartUpdate = now;
         }
+      }
+
+      function populateStatsPanel(data) {
+        const container = document.getElementById("all-data-stats-container");
+        container.innerHTML = "";
+        STAT_FIELDS.forEach(({ key, label, fmt }) => {
+          const raw = data[key];
+          if (raw === undefined || raw === null) return;
+          let display;
+          if (fmt) {
+            display = fmt(raw);
+          } else if (typeof raw === "number") {
+            display = Number.isInteger(raw) ? raw.toString() : raw.toFixed(3);
+          } else {
+            display = String(raw);
+          }
+          const row = document.createElement("div");
+          row.className = "stat-row";
+          const kSpan = document.createElement("span");
+          kSpan.className = "stat-key";
+          kSpan.textContent = label;
+          const vSpan = document.createElement("span");
+          vSpan.className = "stat-val";
+          vSpan.textContent = display;
+          row.append(kSpan, vSpan);
+          container.appendChild(row);
+        });
       }
 
       function buildFinalBadges(data) {
         const regimeBadge = document.getElementById("hud-regime-badge");
         const expBadge = document.getElementById("hud-exp-badge");
-        document.getElementById("hud-scenario").innerText = data.name;
+        document.getElementById("hud-scenario").innerText = data.name || "Unnamed";
 
-        // --- INJECT ALL DATA INTO STATISTICS PANEL ---
-        const statAliases = {
-          dynamic_pressure: "stat-pressure",
-          actual_penetration_depth: "stat-depth",
-          yield: "stat-total_explosive_yield",
-          fail: "stat-premature_detonation",
-        };
-        for (const key in data) {
-          if (
-            key === "drop_frames" ||
-            key === "pen_frames" ||
-            key === "target_layers"
-          )
-            continue;
+        populateStatsPanel(data);
 
-          let val = data[key];
-          if (typeof val === "number") {
-            val = val % 1 === 0 ? val.toString() : val.toFixed(4);
-          }
+        // Yield mark sits at 80% (bar full scale = 1.25x casing yield)
+        document.getElementById("bar-yield-mark").style.left = "80%";
+        document.getElementById("bar-velocity").style.width = "0%";
+        document.getElementById("bar-pressure").style.width = "0%";
+        document.getElementById("hud-velocity").innerText = "0.0 m/s";
+        document.getElementById("hud-pressure").innerText = "0.00 GPa";
+        document.getElementById("hud-gforce").innerText = "0 G";
+        document.getElementById("hud-depth").innerText = "0.00 m";
+        document.getElementById("hud-mach").innerText = "M 0.00";
 
-          const el =
-            document.getElementById("stat-" + key) ||
-            (statAliases[key] && document.getElementById(statAliases[key]));
-          if (el) {
-            el.innerText = val;
-          }
-        }
-        // ---------------------------------------------
-
-        // Reset yield mark
-        document.getElementById("bar-yield-mark").style.left = "100%"; // Assuming bar max is yield * 1.2
-
-        // Walker-Wasley shock initiation telemetry (peak values, static per scenario)
         document.getElementById("hud-shock-pressure").innerText =
           (data.shock_pressure_gpa_peak || 0).toFixed(2) + " GPa";
         document.getElementById("hud-shock-ratio").innerText =
           Math.min(100, data.shock_damage_prob_percent || 0).toFixed(0) + "%";
 
-        // Regime / outcome text straight from the C++ physics engine (previously computed but
-        // never surfaced in the UI)
         document.getElementById("hud-regime-text").innerText =
-          (data.regime || "-") +
-          (data.summary ? " \u2014 " + data.summary : "");
+          (data.regime || "-") + (data.summary ? " — " + data.summary : "");
 
-        // Reset phase/DIF/rod-length displays for the newly selected scenario
         document.getElementById("hud-phase").innerText = data.is_kinetic
-          ? "KINETIC APPROACH"
+          ? "KINETIC ROD"
           : "RIGID";
         document.getElementById("hud-dif").innerText = "1.00x";
         document.getElementById("hud-length").innerText =
@@ -1691,73 +1713,59 @@
         if (data.is_kinetic) {
           regimeBadge.innerText = "HYPERVELOCITY KINETIC ROD";
           regimeBadge.className =
-            "px-3 py-2 rounded text-center text-[11px] font-black tracking-widest uppercase bg-purple-500/20 text-purple-400 border border-purple-500/50 shadow-[0_0_15px_rgba(168,85,247,0.5)] pulse-active";
+            "px-3 py-1.5 rounded-lg text-center text-[11px] font-black tracking-widest uppercase bg-purple-500/20 text-purple-300 border border-purple-500/50 pulse-active";
           expBadge.innerText = "PAYLOAD: ZERO EXPLOSIVE MASS";
           expBadge.className =
-            "px-3 py-1.5 rounded text-center text-[10px] font-bold tracking-widest bg-slate-800/80 text-slate-300 border border-slate-700";
-
-          projectile.material.metalness = 0.5;
-          projectile.material.color.setHex(0xa855f7);
+            "px-3 py-1 rounded-lg text-center text-[10px] font-bold tracking-widest bg-slate-800/80 text-slate-300 border border-slate-700";
         } else if (data.fail || !data.exp_survives) {
           regimeBadge.innerText = data.fail ? "CASING SHATTER" : "FUZE FAILURE";
           regimeBadge.className =
-            "px-3 py-2 rounded text-center text-[11px] font-black tracking-widest uppercase bg-rose-500/20 text-rose-400 border border-rose-500/50 shadow-[0_0_15px_rgba(244,63,94,0.5)] pulse-active";
+            "px-3 py-1.5 rounded-lg text-center text-[11px] font-black tracking-widest uppercase bg-rose-500/20 text-rose-300 border border-rose-500/50 pulse-active";
           expBadge.innerText = data.fail
             ? "PAYLOAD DESTROYED"
             : "EXPLOSIVE CHARGE FAILED";
           expBadge.className =
-            "px-3 py-1.5 rounded text-center text-[10px] font-bold tracking-widest bg-rose-950/60 text-rose-300 border border-rose-800/60";
+            "px-3 py-1 rounded-lg text-center text-[10px] font-bold tracking-widest bg-rose-950/60 text-rose-300 border border-rose-800/60";
         } else {
           regimeBadge.innerText = "RIGID DRILL PENETRATION";
           regimeBadge.className =
-            "px-3 py-2 rounded text-center text-[11px] font-black tracking-widest uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.5)] pulse-active";
+            "px-3 py-1.5 rounded-lg text-center text-[11px] font-black tracking-widest uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 pulse-active";
           expBadge.innerText = "PAYLOAD SURVIVED";
           expBadge.className =
-            "px-3 py-1.5 rounded text-center text-[10px] font-bold tracking-widest bg-emerald-950/60 text-emerald-300 border border-emerald-800/60";
-        }
-      }
-
-      function clearGroup(group) {
-        while (group.children.length > 0) {
-          const child = group.children[0];
-          if (child.geometry) child.geometry.dispose();
-          if (child.material) {
-            if (Array.isArray(child.material))
-              child.material.forEach((m) => m.dispose());
-            else child.material.dispose();
-          }
-          group.remove(child);
+            "px-3 py-1 rounded-lg text-center text-[10px] font-bold tracking-widest bg-emerald-950/60 text-emerald-300 border border-emerald-800/60";
         }
       }
 
       function createCraterGeometry(depth) {
-        const points = [];
-        const r_wide = currentData ? currentData.crater_wide_radius : 4.5;
-        const r_narrow = currentData ? currentData.crater_narrow_radius : 1.0;
-        const shallow_depth = Math.min(depth, 3.5);
+        const rWide = currentData ? currentData.crater_wide_radius || 4.5 : 4.5;
+        const rNarrow = currentData
+          ? Math.max(0.4, currentData.crater_narrow_radius || 1.0)
+          : 1.0;
+        const shallowDepth = Math.min(depth, 3.2);
 
-        // Spline smoothing could go here, for now linear interpolation points
-        points.push(new THREE.Vector2(r_wide, 0.1));
-        points.push(new THREE.Vector2(r_narrow, -shallow_depth));
-        points.push(new THREE.Vector2(r_narrow, -depth));
-        points.push(new THREE.Vector2(0, -depth));
-        return new THREE.LatheGeometry(points, 64);
+        const points = [
+          new THREE.Vector2(rWide * 1.08, 0.14),
+          new THREE.Vector2(rWide, 0.05),
+          new THREE.Vector2(rNarrow * 1.35, -shallowDepth * 0.55),
+          new THREE.Vector2(rNarrow, -shallowDepth),
+          new THREE.Vector2(rNarrow, -depth),
+          new THREE.Vector2(0, -depth),
+        ];
+        return new THREE.LatheGeometry(points, 48);
       }
 
-      function selectScenario(index, manualClick = true) {
+      function selectScenario(index) {
         if (!scenarios[index]) return;
-        TWEEN.removeAll(); // Clear running UI/Camera animations
-        stopAnthem(); // Stop any running national anthem sound
+        currentIndex = index;
+        TWEEN.removeAll();
+        stopAnthem();
 
         currentData = scenarios[index];
         document.querySelectorAll(".scenario-btn").forEach((btn, i) => {
-          if (i === index) {
-            btn.className =
-              "scenario-btn px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-200 bg-cyan-500 text-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.6)] scale-105";
-          } else {
-            btn.className =
-              "scenario-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 bg-slate-800/80 hover:bg-cyan-500/20 hover:text-cyan-300 text-slate-300 border border-slate-700/60";
-          }
+          btn.className =
+            i === index
+              ? "scenario-btn px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-200 bg-cyan-400 text-slate-950 shadow-[0_0_16px_rgba(56,189,248,0.55)]"
+              : "scenario-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 bg-slate-800/80 hover:bg-cyan-500/20 hover:text-cyan-300 text-slate-300 border border-slate-700/60";
         });
 
         let maxAlt = 0;
@@ -1765,20 +1773,30 @@
           maxAlt = Math.abs(currentData.drop_frames[0].y);
         }
 
-        // Always clear and rebuild, properly disposing of memory
+        // Determine peak velocity for velocity progress bar normalization
+        peakScenarioVelocity = Math.max(currentData.velocity || 100, 100);
+        if (currentData.drop_frames) {
+          for (const f of currentData.drop_frames) {
+            if (f.v > peakScenarioVelocity) peakScenarioVelocity = f.v;
+          }
+        }
+
+        // Raise camera zoom limit dynamically for high-altitude drops
+        controls.maxDistance = Math.max(600, maxAlt * 1.4 + 200);
+
         clearGroup(targetLayersGroup);
         clearGroup(cratersGroup);
         clearGroup(airGroup);
+        resetDebris();
+        resetTrail();
 
-        // Build Air Volume and Dust Particles
-        let effectiveAlt = maxAlt > 0 ? maxAlt : 60;
+        // Atmospheric Air Column & Barometric Dust
+        const effectiveAlt = maxAlt > 0 ? maxAlt : 60;
         const airGeo = new THREE.BoxGeometry(100, effectiveAlt, 100);
-        const airMat = new THREE.MeshPhysicalMaterial({
+        const airMat = new THREE.MeshBasicMaterial({
           color: 0x0284c7,
           transparent: true,
-          opacity: 0.05,
-          transmission: 0.9,
-          roughness: 0.1,
+          opacity: 0.03,
           depthWrite: false,
           side: THREE.DoubleSide,
         });
@@ -1786,60 +1804,61 @@
         airBox.position.y = effectiveAlt / 2;
         airGroup.add(airBox);
 
-        // Dust particles (falling flakes with barometric altitude density gradient)
         const maxH = effectiveAlt + 30;
         const scaleK = 2.2 / maxH;
-        const sampleAltitude = () => {
-          const u = Math.random();
-          return -Math.log(1 - u * (1 - Math.exp(-2.2))) / scaleK;
-        };
+        const sampleAltitude = () =>
+          -Math.log(1 - Math.random() * (1 - Math.exp(-2.2))) / scaleK;
 
         const dustGeo = new THREE.BufferGeometry();
-        const dustVerts = [];
-        for (let i = 0; i < 2500; i++) {
-          dustVerts.push(
-            (Math.random() - 0.5) * 150,
-            sampleAltitude(),
-            (Math.random() - 0.5) * 150,
-          );
+        const dustVerts = new Float32Array(1800 * 3);
+        for (let i = 0; i < 1800; i++) {
+          dustVerts[i * 3] = (Math.random() - 0.5) * 160;
+          dustVerts[i * 3 + 1] = sampleAltitude();
+          dustVerts[i * 3 + 2] = (Math.random() - 0.5) * 160;
         }
-        dustGeo.setAttribute(
-          "position",
-          new THREE.Float32BufferAttribute(dustVerts, 3),
+        dustGeo.setAttribute("position", new THREE.BufferAttribute(dustVerts, 3));
+        ambientDustParticles = new THREE.Points(
+          dustGeo,
+          new THREE.PointsMaterial({
+            color: 0xbae6fd,
+            size: 0.65,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false,
+          }),
         );
-        const dustMat = new THREE.PointsMaterial({
-          color: 0xbae6fd,
-          size: 0.8,
-          transparent: true,
-          opacity: 0.6,
-        });
-        ambientDustParticles = new THREE.Points(dustGeo, dustMat);
         airGroup.add(ambientDustParticles);
 
+        // Geological Target Strata with procedural textures & labels
         let currentY = 0;
         if (currentData.target_layers && currentData.target_layers.length > 0) {
           currentData.target_layers.forEach((layer) => {
-            const thickness = Math.max(2, Math.min(60, layer.thickness));
-            const blockGeom = new THREE.BoxGeometry(32, thickness - 0.05, 32); // 0.05 gap
+            const thickness = Math.max(2, Math.min(80, layer.thickness));
+            const blockGeom = new THREE.BoxGeometry(34, thickness - 0.08, 34);
 
-            let color = 0x334155;
-            let rough = 0.8;
+            let baseHex = "#334155";
+            let speckleHex = "#94a3b8";
+            let rough = 0.82;
             let metal = 0.1;
-            if (layer.density < 2000) {
-              color = 0x5c4033;
-              rough = 1.0;
-              metal = 0.0;
-            } // Dirt
-            else if (layer.density > 2600) {
-              color = 0x1e293b;
-              rough = 0.4;
-              metal = 0.3;
-            } // Hard rock/concrete
+            const isReinforced = (layer.rebar_volume_fraction || 0) > 0.005;
 
+            if (layer.density < 2000) {
+              baseHex = "#5c4033";
+              speckleHex = "#a18072";
+              rough = 0.95;
+              metal = 0.0;
+            } else if (layer.density > 2600) {
+              baseHex = "#1e293b";
+              speckleHex = "#64748b";
+              rough = 0.55;
+              metal = 0.25;
+            }
+
+            const tex = createStratumTexture(baseHex, speckleHex, isReinforced);
             const blockMat = new THREE.MeshStandardMaterial({
-              color: color,
+              map: tex,
               transparent: true,
-              opacity: 0.6,
+              opacity: 0.62,
               roughness: rough,
               metalness: metal,
               depthWrite: false,
@@ -1849,85 +1868,103 @@
             blockMesh.receiveShadow = true;
 
             const edges = new THREE.EdgesGeometry(blockGeom);
-            const line = new THREE.LineSegments(
-              edges,
-              new THREE.LineBasicMaterial({
-                color: 0x475569,
-                linewidth: 1.0,
-                transparent: true,
-                opacity: 0.4,
-              }),
+            blockMesh.add(
+              new THREE.LineSegments(
+                edges,
+                new THREE.LineBasicMaterial({
+                  color: 0x38bdf8,
+                  transparent: true,
+                  opacity: 0.22,
+                }),
+              ),
             );
-            blockMesh.add(line);
-
             targetLayersGroup.add(blockMesh);
+
+            // Stratum label beside block
+            const labelText = `${layer.name || "Stratum"} (${layer.thickness.toFixed(0)}m)`;
+            const labelSprite = createTextSprite(labelText, "#94a3b8", 19, 4.2);
+            labelSprite.position.set(-26, currentY - thickness / 2, 0);
+            targetLayersGroup.add(labelSprite);
+
             currentY -= thickness;
           });
         }
 
-        rebuildRulers(maxAlt);
+        const totalDepth = Math.max(
+          Math.abs(currentY),
+          currentData.actual_penetration_depth || 60,
+        );
+        rebuildRulers(maxAlt, totalDepth);
 
-        // Reset graph
+        // Reset Chart
         chartDataTime = [];
         chartDataVel = [];
         updateChart();
-        window.lastChartUpdate = 0;
+        lastChartUpdate = 0;
 
-        // Red glowing hole/tunnel as requested by user
+        // Glowing Molten Crater / Penetration Tunnel
         const craterMat = new THREE.MeshStandardMaterial({
           color: 0xef4444,
-          emissive: 0xb91c1c,
-          emissiveIntensity: 2.5,
-          roughness: 0.4,
+          emissive: 0xdc2626,
+          emissiveIntensity: 1.6,
+          roughness: 0.45,
           metalness: 0.2,
           side: THREE.DoubleSide,
         });
         activeCrater = new THREE.Mesh(createCraterGeometry(0.1), craterMat);
         activeCrater.visible = false;
         cratersGroup.add(activeCrater);
+        lastCraterDepth = -1;
 
-        // Reset Projectile Geometry
-        if (!currentData.is_kinetic) {
-          projectile.geometry.dispose();
-          let pRadius = currentData.proj_diameter / 2.0;
-          projectile.geometry = createGBU57Geometry(
-            pRadius,
-            currentData.proj_length,
-          );
-          projectile.material.metalness = 0.3;
-          projectile.material.color.setHex(0x00ffff);
-          projectile.material.emissive.setHex(0x00ffff);
-          projectile.material.emissiveIntensity = 10.0;
+        // Rebuild Projectile Geometry for BOTH conventional and kinetic rods
+        projectile.geometry.dispose();
+        projectile.geometry = buildProjectileGeometry(currentData);
+        if (currentData.is_kinetic) {
+          projectile.material.color.setHex(0xc4b5fd);
+          projectile.material.metalness = 0.88;
+          projectile.material.roughness = 0.2;
+          projectile.material.emissive.setHex(0x9333ea);
+          projectile.material.emissiveIntensity = 0.35;
+          trajectoryLine.material.color.setHex(0xc084fc);
         } else {
-          projectile.material.emissive.setHex(0x9333ea); // Purple glow for kinetic
-          projectile.material.emissiveIntensity = 10.0;
+          projectile.material.color.setHex(0x94a3b8);
+          projectile.material.metalness = 0.82;
+          projectile.material.roughness = 0.24;
+          projectile.material.emissive.setHex(0x0ea5e9);
+          projectile.material.emissiveIntensity = 0.25;
+          trajectoryLine.material.color.setHex(0x38bdf8);
         }
+
         projectile.scale.set(1, 1, 1);
         projectile.position.set(0, maxAlt > 0 ? maxAlt : 50, 0);
-        // Aircraft release: start 100% horizontal (pitched 90 degrees / PI / 2), exactly like B-2 drop
         projectile.rotation.set(0, 0, Math.PI / 2.0);
         projectile.visible = true;
 
-        // Reset Effect States fully
+        // Reset Effects
         machCone.visible = false;
         shockwave.visible = false;
         shockwave.scale.set(1, 1, 1);
-        shockwave.material.opacity = 0.6;
+        shockwave.material.opacity = 0.55;
 
-        explosionSphere.visible = false;
-        explosionSphere.scale.set(0.1, 0.1, 0.1);
-        explosionSphere.material.opacity = 0.9;
+        explosionGroup.visible = false;
+        explosionGroup.scale.set(0.1, 0.1, 0.1);
+        explosionCore.material.opacity = 0.95;
+        explosionShell.material.opacity = 0.85;
+        seismicRing.scale.set(1, 1, 1);
+        seismicRing.material.opacity = 0.75;
 
         boomRing.visible = false;
         boomRing.scale.set(1, 1, 1);
         boomRing.material.opacity = 0.9;
+        impactLight.intensity = 0;
 
         buildFinalBadges(currentData);
+        setHudState("ARMED", "bg-slate-800/90 text-cyan-300 border-cyan-500/40");
 
         animState = "PRE_DELAY";
         simTime = 0;
-        prevFrame = null;
         explosionTriggered = false;
+        sonicBoomTriggered = false;
         cameraShake = 0;
       }
 
@@ -1936,49 +1973,38 @@
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
         composer.setSize(window.innerWidth, window.innerHeight);
+        if (telemetryChart) telemetryChart.resize();
       }
 
       function getInterpolatedFrame(frames, t) {
-        if (frames.length === 0) return null;
+        if (!frames || frames.length === 0) return null;
         if (t <= frames[0].t) return frames[0];
         if (t >= frames[frames.length - 1].t) return frames[frames.length - 1];
 
-        let idx = frames.findIndex((f) => f.t >= t);
-        if (idx === 0) idx = 1;
-
+        let lo = 0;
+        let hi = frames.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (frames[mid].t < t) lo = mid + 1;
+          else hi = mid;
+        }
+        const idx = Math.max(1, lo);
         const f0 = frames[idx - 1];
         const f1 = frames[idx];
-        const factor = (t - f0.t) / (f1.t - f0.t);
+        const span = f1.t - f0.t;
+        const factor = span > 0 ? (t - f0.t) / span : 0;
 
         return {
-          t: t,
+          t,
           y: THREE.MathUtils.lerp(f0.y, f1.y, factor),
           v: THREE.MathUtils.lerp(f0.v, f1.v, factor),
           m: THREE.MathUtils.lerp(f0.m, f1.m, factor),
-          p:
-            f0.p !== undefined
-              ? THREE.MathUtils.lerp(f0.p, f1.p, factor)
-              : undefined,
-          g:
-            f0.g !== undefined
-              ? THREE.MathUtils.lerp(f0.g, f1.g, factor)
-              : undefined,
-          h:
-            f0.h !== undefined
-              ? THREE.MathUtils.lerp(f0.h, f1.h, factor)
-              : undefined,
-          dif:
-            f0.dif !== undefined
-              ? THREE.MathUtils.lerp(f0.dif, f1.dif, factor)
-              : undefined,
-          rl:
-            f0.rl !== undefined
-              ? THREE.MathUtils.lerp(f0.rl, f1.rl, factor)
-              : undefined,
-          ob:
-            f0.ob !== undefined
-              ? THREE.MathUtils.lerp(f0.ob, f1.ob, factor)
-              : undefined,
+          p: f0.p !== undefined ? THREE.MathUtils.lerp(f0.p, f1.p, factor) : undefined,
+          g: f0.g !== undefined ? THREE.MathUtils.lerp(f0.g, f1.g, factor) : undefined,
+          h: f0.h !== undefined ? THREE.MathUtils.lerp(f0.h, f1.h, factor) : undefined,
+          dif: f0.dif !== undefined ? THREE.MathUtils.lerp(f0.dif, f1.dif, factor) : undefined,
+          rl: f0.rl !== undefined ? THREE.MathUtils.lerp(f0.rl, f1.rl, factor) : undefined,
+          ob: f0.ob !== undefined ? THREE.MathUtils.lerp(f0.ob, f1.ob, factor) : undefined,
           obliquity_deg:
             f0.obliquity_deg !== undefined
               ? THREE.MathUtils.lerp(f0.obliquity_deg, f1.obliquity_deg, factor)
@@ -1989,10 +2015,7 @@
             f0.aoa_deg !== undefined
               ? THREE.MathUtils.lerp(f0.aoa_deg, f1.aoa_deg, factor)
               : undefined,
-          pr:
-            f0.pr !== undefined
-              ? THREE.MathUtils.lerp(f0.pr, f1.pr, factor)
-              : undefined,
+          pr: f0.pr !== undefined ? THREE.MathUtils.lerp(f0.pr, f1.pr, factor) : undefined,
           sb: factor < 0.5 ? f0.sb : f1.sb,
           e: factor < 0.5 ? f0.e : f1.e,
         };
@@ -2002,414 +2025,386 @@
         requestAnimationFrame(animate);
         TWEEN.update(time);
 
-        let dt = clock.getDelta();
-        if (dt > 0.1) dt = 0.1; // Cap delta to prevent huge jumps
+        let rawDt = clock.getDelta();
+        if (rawDt > 0.1) rawDt = 0.1;
+        const dt = isPaused ? 0 : rawDt;
 
-        if (ambientDustParticles && airBox) {
-          const positions =
-            ambientDustParticles.geometry.attributes.position.array;
+        // Ambient barometric atmospheric dust
+        if (dt > 0 && ambientDustParticles && airBox) {
+          const positions = ambientDustParticles.geometry.attributes.position.array;
           const maxH = airBox.geometry.parameters.height + 30;
           const scaleK = 2.2 / maxH;
-
           for (let i = 1; i < positions.length; i += 3) {
-            const y = positions[i];
-            const airDensityFactor = Math.exp(-scaleK * y);
-            // Slower terminal fall velocity near ground (dense air), faster fall at high altitude (thin air)
-            const fallSpeed = 3.0 + 6.0 * (1.0 - airDensityFactor);
-
-            positions[i] -= dt * fallSpeed;
+            const airDensityFactor = Math.exp(-scaleK * positions[i]);
+            positions[i] -= dt * (2.5 + 5.5 * (1.0 - airDensityFactor));
             if (positions[i] < 0) {
-              const u = Math.random();
-              positions[i] = -Math.log(1 - u * (1 - Math.exp(-2.2))) / scaleK;
+              positions[i] =
+                -Math.log(1 - Math.random() * (1 - Math.exp(-2.2))) / scaleK;
             }
           }
           ambientDustParticles.geometry.attributes.position.needsUpdate = true;
         }
 
-        if (animState === "PRE_DELAY") {
-          simTime += dt;
-          if (simTime > 1.0) {
-            animState =
-              currentData.drop_frames && currentData.drop_frames.length > 0
-                ? "DROPPING"
-                : "PENETRATING";
+        if (dt > 0 && currentData) {
+          updateDebris(dt);
 
-            // Play USA National Anthem as bomb drop animation begins!
-            playAnthem();
+          if (animState === "PRE_DELAY") {
+            simTime += dt;
+            if (simTime > 0.8) {
+              animState =
+                currentData.drop_frames && currentData.drop_frames.length > 0
+                  ? "DROPPING"
+                  : "PENETRATING";
+              playAnthem();
 
-            if (animState === "DROPPING") {
-              simTime = currentData.drop_frames[0].t;
-            } else if (
-              currentData.pen_frames &&
-              currentData.pen_frames.length > 0
-            ) {
-              simTime = currentData.pen_frames[0].t;
-              chartDataTime = [];
-              chartDataVel = [];
-            } else {
-              simTime = 0;
-            }
-          }
-        } else if (animState === "DROPPING") {
-          simTime += dt * simSpeedMultiplier;
-          const maxTime =
-            currentData.drop_frames[currentData.drop_frames.length - 1].t;
-
-          if (simTime < maxTime) {
-            const frame = getInterpolatedFrame(
-              currentData.drop_frames,
-              simTime,
-            );
-            projectile.position.y = frame.y;
-
-            // 100% Physically-based aerodynamic pitch alignment:
-            // Fin-stabilized flight path angle of attack theta = atan2(vx, |vy|)
-            const maxDropAlt =
-              currentData &&
-              currentData.drop_frames &&
-              currentData.drop_frames.length > 0
-                ? Math.abs(currentData.drop_frames[0].y)
-                : 60;
-            // Aerodynamic free-fall pitch rotation:
-            // Spawns 100% horizontal (PI/2 = 90 deg) matching aircraft release,
-            // then aerodynamically rotates pitch smoothly down to vertical (0 deg) as it accelerates toward ground
-            const dropProgress = Math.max(
-              0,
-              Math.min(1.0, 1.0 - frame.y / maxDropAlt),
-            );
-            const pitchRad =
-              frame.pr !== undefined
-                ? frame.pr
-                : (Math.PI / 2.0) * (1.0 - Math.pow(dropProgress, 0.75));
-            projectile.rotation.z = pitchRad;
-
-            if (frame.sb === true) {
-              boomRing.visible = true;
-              // boomRing.position.copy(projectile.position);
-
-              // Match projectile pitch rotation angle
-              boomRing.rotation.z = projectile.rotation.z;
-
-              // Rotate offset vector around Z axis so Mach cone stays attached to nose tip as bomb rotates
-              const offsetLen = currentData.proj_length / 2.0 - 1.8;
-              boomRing.position.x =
-                projectile.position.x -
-                Math.sin(projectile.rotation.z) * offsetLen;
-              boomRing.position.y =
-                projectile.position.y +
-                Math.cos(projectile.rotation.z) * offsetLen;
-
-              boomRing.scale.set(1, 1, 1);
-              boomRing.material.opacity = 1.0;
-              // Faster/more energetic booms for higher Mach numbers (physics-derived rate)
-              boomRingGrowthRate = 8.0 + Math.min(30.0, frame.m) * 1.2;
-            }
-
-            // 100% Physically-based Mach Cone Generation: Velocity + Aerodynamic Friction + Air Density
-            if (frame.v > 343.0 && frame.m > 1.0) {
-              machCone.visible = true;
-
-              // Local atmospheric air density ratio (highest at ground level y=0, decaying exponentially with altitude)
-              const scaleK = 2.2 / (maxDropAlt + 30);
-              const airDensityFactor = Math.exp(-scaleK * Math.max(0, frame.y));
-
-              // Velocity/Mach expansion factor (0 at Mach 1.0, max at Mach 1.7+)
-              const velMachFactor = Math.min(1.0, (frame.m - 1.0) / 0.7);
-
-              // Combined Physical Intensity: Dynamic Pressure & Air Friction (q = 1/2 * rho * v^2)
-              const machIntensity =
-                velMachFactor * (0.35 + 0.65 * airDensityFactor);
-
-              if (machCone.children && machCone.children.length >= 3) {
-                machCone.children[0].material.opacity = 0.35 * machIntensity;
-                machCone.children[1].material.opacity = 0.08 * machIntensity;
-                machCone.children[2].material.opacity = 0.3 * machIntensity;
+              if (animState === "DROPPING") {
+                simTime = currentData.drop_frames[0].t;
+                setHudState("DESCENT", "bg-sky-950/90 text-sky-300 border-sky-500/50");
+              } else if (
+                currentData.pen_frames &&
+                currentData.pen_frames.length > 0
+              ) {
+                simTime = currentData.pen_frames[0].t;
+                setHudState("PENETRATING", "bg-amber-950/90 text-amber-300 border-amber-500/50");
+              } else {
+                simTime = 0;
               }
-
-              // Match projectile pitch rotation angle
-              machCone.rotation.z = projectile.rotation.z;
-
-              // Rotate offset vector around Z axis so Mach cone stays attached to nose tip as bomb rotates
-              const offsetLen = currentData.proj_length / 2.0 - 1.8;
-              machCone.position.x =
-                projectile.position.x -
-                Math.sin(projectile.rotation.z) * offsetLen;
-              machCone.position.y =
-                projectile.position.y +
-                Math.cos(projectile.rotation.z) * offsetLen;
-
-              // Dynamically scale Mach cone angle (sin(alpha) = 1/M): higher Mach = narrower cone
-              const machAngleFactor = Math.max(
-                0.35,
-                Math.min(1.2, 1.4 / Math.max(1.01, frame.m)),
-              );
-              machCone.scale.set(machAngleFactor, 1.0, machAngleFactor);
-            } else {
-              machCone.visible = false;
             }
-
-            updateHUD(frame);
-            prevFrame = frame;
-          } else {
-            animState = "PENETRATING";
-            machCone.visible = false;
-
-            // Trigger ground impact shockwave sphere (driven 100% by kinetic energy = 1/2 * m * v^2)
-            // Kinetic shock energy is computed and exported from the C++ backend simulation engine
-            const kineticShockJoules = currentData.kinetic_shock_joules || 0.0;
-
-            // Energy scale factor for sphere radius and expansion rate
-            const keScale = Math.max(
-              1.0,
-              Math.pow(kineticShockJoules / 1e8, 0.333),
-            );
-
-            shockwave.visible = kineticShockJoules > 0;
-            if (shockwave.visible) {
-              shockwave.position.copy(projectile.position);
-              shockwave.scale.set(keScale, keScale, keScale);
-              shockwave.material.opacity = 0.6;
-            }
-
-            if (currentData.pen_frames && currentData.pen_frames.length > 0) {
-              simTime = currentData.pen_frames[0].t;
-            } else {
-              simTime = 0;
-            }
-            prevFrame = null;
-            cameraShake = currentData.camera_shake_magnitude; // Physically derived camera shake
-          }
-        } else if (animState === "PENETRATING") {
-          if (!currentData.pen_frames || currentData.pen_frames.length === 0) {
-            animState = "EXPLODING";
-            simTime = 0;
-          } else {
-            const penStart = currentData.pen_frames[0].t;
-            const penEnd =
-              currentData.pen_frames[currentData.pen_frames.length - 1].t;
-            const penDuration = penEnd - penStart;
-            // Force penetration animation to take at least 5.0 seconds of real time for visibility
-            const overrideTimeScale = penDuration > 0 ? penDuration / 5.0 : 1.0;
-            simTime += dt * overrideTimeScale * simSpeedMultiplier;
-
-            const maxTime =
-              currentData.pen_frames[currentData.pen_frames.length - 1].t;
+          } else if (animState === "DROPPING") {
+            simTime += dt * simSpeedMultiplier;
+            const dropFrames = currentData.drop_frames;
+            const maxTime = dropFrames[dropFrames.length - 1].t;
 
             if (simTime < maxTime) {
-              const frame = getInterpolatedFrame(
-                currentData.pen_frames,
-                simTime,
+              const frame = getInterpolatedFrame(dropFrames, simTime);
+              projectile.position.y = frame.y;
+              appendTrailPoint(
+                projectile.position.x,
+                projectile.position.y,
+                projectile.position.z,
               );
 
-              // 1. WAPM Erosion (Rod Shrinking)
-              const currentLength =
-                frame.rl !== undefined ? frame.rl : currentData.proj_length;
-              projectile.scale.y = currentLength / currentData.proj_length;
-              projectile.position.y = -frame.y + currentLength / 2.0;
-
-              // 2. C++ Hydrocode Obliquity & Trajectory Bending Dynamics
-              // Read exact C++ simulation obliquity/refraction angle (obliquity_deg or ob)
-              const oblDeg =
-                frame.obliquity_deg !== undefined
-                  ? frame.obliquity_deg
-                  : frame.ob || 0;
-              const aoaDeg = frame.aoa_deg || 0;
-
-              // Total orientation angle = C++ Obliquity Trajectory Bending + Angle of Attack
-              const totalAngleRad = (oblDeg + aoaDeg) * (Math.PI / 180);
-
-              projectile.rotation.z = totalAngleRad;
-              activeCrater.rotation.z = totalAngleRad;
-
-              // 3. Thermal Ablation & Friction Heat Planck Blackbody Radiation
-              // C++ emits frame.h as normalized T / melting_point (0.0 to 1.0)
-              const heatRatio = frame.h !== undefined ? frame.h : 0;
-              const tempKelvin =
-                heatRatio <= 1.5
-                  ? heatRatio * (currentData.proj_melting_point || 1800)
-                  : heatRatio < 200
-                    ? heatRatio + 273.15
-                    : heatRatio;
-              const baseColorHex = currentData.is_kinetic ? 0xa855f7 : 0x00ffff;
-
-              const thermoColor = computePlanckBlackbodyColor(
-                tempKelvin,
-                baseColorHex,
+              const maxDropAlt = Math.max(1, Math.abs(dropFrames[0].y));
+              const dropProgress = Math.max(
+                0,
+                Math.min(1.0, 1.0 - frame.y / maxDropAlt),
               );
-              projectile.material.emissive.copy(thermoColor);
+              const pitchRad =
+                frame.pr !== undefined
+                  ? frame.pr
+                  : (Math.PI / 2.0) * (1.0 - Math.pow(dropProgress, 0.75));
+              projectile.rotation.z = pitchRad;
 
-              // Stefan-Boltzmann Law emissive radiation intensity (scaling with T^4)
-              const tempNorm = Math.max(0, (tempKelvin - 300) / 1500);
-              projectile.material.emissiveIntensity =
-                2.0 + Math.pow(tempNorm, 3.0) * 18.0;
-
-              // 5. Shock Stress & G-Force Tremors
-              const gForce = frame.g || 0;
-              const jitter = gForce / 15000.0; // e.g. 15000G = 1.0 magnitude jitter
-              projectile.position.x = (Math.random() - 0.5) * jitter;
-              projectile.position.z = (Math.random() - 0.5) * jitter;
-
-              if (
-                (currentData.shock_damage_prob_percent || 0) > 50.0 &&
-                Math.random() > 0.8
-              ) {
-                // Flicker the projectile to white briefly to show intense shock stress
-                projectile.material.color.setHex(0xffffff);
-              } else {
-                projectile.material.color.setHex(baseColorHex);
+              // Trigger sonic boom condensation ring ONCE per transonic crossing
+              if (frame.sb === true && !sonicBoomTriggered) {
+                sonicBoomTriggered = true;
+                boomRing.visible = true;
+                // Align ring plane perpendicular to projectile axis
+                boomRing.rotation.set(Math.PI / 2, -projectile.rotation.z, 0, "ZYX");
+                const offsetLen = currentData.proj_length / 2.0 - 1.5;
+                boomRing.position.set(
+                  projectile.position.x - Math.sin(projectile.rotation.z) * offsetLen,
+                  projectile.position.y + Math.cos(projectile.rotation.z) * offsetLen,
+                  projectile.position.z,
+                );
+                boomRing.scale.set(1, 1, 1);
+                boomRing.material.opacity = 0.95;
+                boomRingGrowthRate = 9.0 + Math.min(30.0, frame.m) * 1.2;
               }
 
-              activeCrater.visible = true;
-              activeCrater.geometry.dispose();
-              activeCrater.geometry = createCraterGeometry(Math.abs(frame.y));
+              // Volumetric Mach Cone
+              if (frame.v > 343.0 && frame.m > 1.0) {
+                machCone.visible = true;
+                const scaleK = 2.2 / (maxDropAlt + 30);
+                const airDensityFactor = Math.exp(-scaleK * Math.max(0, frame.y));
+                const velMachFactor = Math.min(1.0, (frame.m - 1.0) / 0.7);
+                const machIntensity =
+                  velMachFactor * (0.35 + 0.65 * airDensityFactor);
 
-              // Volumetric Dust Emission
-              if (dustParticles) {
-                const pPos = projectile.position;
-                for (let i = 0; i < 20; i++) {
-                  // spawn/move 20 particles per frame
-                  const idx = Math.floor(Math.random() * 1000);
-                  const dummy = new THREE.Object3D();
-                  // Emit from around the projectile head
-                  dummy.position.set(
-                    pPos.x + (Math.random() - 0.5) * 4.0,
-                    pPos.y - Math.random() * 2.0,
-                    pPos.z + (Math.random() - 0.5) * 4.0,
-                  );
-                  const scale = Math.random() * 2.0 + 0.5;
-                  dummy.scale.set(scale, scale, scale);
-                  dummy.updateMatrix();
-                  dustParticles.setMatrixAt(idx, dummy.matrix);
-                }
-                dustParticles.instanceMatrix.needsUpdate = true;
+                machCone.children[0].material.opacity = 0.35 * machIntensity;
+                machCone.children[1].material.opacity = 0.09 * machIntensity;
+                machCone.children[2].material.opacity = 0.3 * machIntensity;
+
+                machCone.rotation.z = projectile.rotation.z;
+                const offsetLen = currentData.proj_length / 2.0 - 1.8;
+                machCone.position.set(
+                  projectile.position.x - Math.sin(projectile.rotation.z) * offsetLen,
+                  projectile.position.y + Math.cos(projectile.rotation.z) * offsetLen,
+                  projectile.position.z,
+                );
+                const machAngleFactor = Math.max(
+                  0.35,
+                  Math.min(1.2, 1.4 / Math.max(1.01, frame.m)),
+                );
+                machCone.scale.set(machAngleFactor, 1.0, machAngleFactor);
+              } else {
+                machCone.visible = false;
               }
 
               updateHUD(frame);
-              prevFrame = frame;
             } else {
-              animState = "PRE_EXPLOSION";
+              animState = "PENETRATING";
+              machCone.visible = false;
+              setHudState("PENETRATING", "bg-amber-950/90 text-amber-300 border-amber-500/50");
+
+              // Impact kinetic shockwave & ejecta burst
+              const kineticShockJoules = currentData.kinetic_shock_joules || 0.0;
+              const keScale = Math.max(1.0, Math.pow(kineticShockJoules / 1e8, 0.333));
+              shockwave.visible = kineticShockJoules > 0;
+              if (shockwave.visible) {
+                shockwave.position.set(0, 0, 0);
+                shockwave.scale.set(keScale, keScale, keScale);
+                shockwave.material.opacity = 0.6;
+              }
+              spawnDebrisBurst(0, 0.5, 0, 120, 11.0);
+              impactLight.position.set(0, 2, 0);
+              impactLight.color.setHex(0xffa94d);
+              impactLight.intensity = 18;
+
+              simTime =
+                currentData.pen_frames && currentData.pen_frames.length > 0
+                  ? currentData.pen_frames[0].t
+                  : 0;
+              cameraShake = currentData.camera_shake_magnitude || 0.6;
+            }
+          } else if (animState === "PENETRATING") {
+            const penFrames = currentData.pen_frames;
+            if (!penFrames || penFrames.length === 0) {
+              animState = "EXPLODING";
+              simTime = 0;
+            } else {
+              const penStart = penFrames[0].t;
+              const penEnd = penFrames[penFrames.length - 1].t;
+              const penDuration = penEnd - penStart;
+              const overrideTimeScale = penDuration > 0 ? penDuration / 5.0 : 1.0;
+              simTime += dt * overrideTimeScale * simSpeedMultiplier;
+
+              if (simTime < penEnd) {
+                const frame = getInterpolatedFrame(penFrames, simTime);
+                const currentLength =
+                  frame.rl !== undefined ? frame.rl : currentData.proj_length;
+                projectile.scale.y = Math.max(
+                  0.05,
+                  currentLength / currentData.proj_length,
+                );
+                projectile.position.y = -frame.y + currentLength / 2.0;
+
+                const oblDeg =
+                  frame.obliquity_deg !== undefined
+                    ? frame.obliquity_deg
+                    : frame.ob || 0;
+                const aoaDeg = frame.aoa_deg || 0;
+                const totalAngleRad = (oblDeg + aoaDeg) * (Math.PI / 180);
+                projectile.rotation.z = totalAngleRad;
+                activeCrater.rotation.z = totalAngleRad;
+
+                // Planck blackbody thermal radiation
+                const heatRatio = frame.h !== undefined ? frame.h : 0;
+                const tempKelvin =
+                  heatRatio <= 1.5
+                    ? heatRatio * (currentData.proj_melting_point || 1800)
+                    : heatRatio < 200
+                      ? heatRatio + 273.15
+                      : heatRatio;
+                const baseEmissive = currentData.is_kinetic ? 0x9333ea : 0x0ea5e9;
+                const baseAlbedo = currentData.is_kinetic ? 0xc4b5fd : 0x94a3b8;
+                const thermoColor = computePlanckBlackbodyColor(
+                  tempKelvin,
+                  baseEmissive,
+                );
+                projectile.material.emissive.copy(thermoColor);
+                const tempNorm = Math.max(0, (tempKelvin - 350) / 1500);
+                projectile.material.emissiveIntensity =
+                  0.3 + Math.pow(tempNorm, 2.6) * 5.5;
+
+                // G-force structural tremor
+                const jitter = Math.min(1.2, (frame.g || 0) / 18000.0);
+                projectile.position.x = (Math.random() - 0.5) * jitter;
+                projectile.position.z = (Math.random() - 0.5) * jitter;
+
+                if (
+                  (currentData.shock_damage_prob_percent || 0) > 50.0 &&
+                  Math.random() > 0.85
+                ) {
+                  projectile.material.color.setHex(0xffffff);
+                } else {
+                  projectile.material.color.setHex(baseAlbedo);
+                }
+
+                appendTrailPoint(
+                  projectile.position.x,
+                  projectile.position.y,
+                  projectile.position.z,
+                );
+
+                // Quantized crater geometry rebuild (avoids GPU thrashing)
+                const curDepth = Math.abs(frame.y);
+                activeCrater.visible = true;
+                if (Math.abs(curDepth - lastCraterDepth) >= 0.08) {
+                  activeCrater.geometry.dispose();
+                  activeCrater.geometry = createCraterGeometry(curDepth);
+                  lastCraterDepth = curDepth;
+                }
+
+                // Dynamic debris & underground heat glow
+                spawnDebrisBurst(
+                  projectile.position.x,
+                  Math.min(0.4, projectile.position.y),
+                  projectile.position.z,
+                  10,
+                  5.5,
+                );
+                impactLight.position.copy(projectile.position);
+                impactLight.intensity = Math.max(
+                  impactLight.intensity * 0.92,
+                  2.5 + tempNorm * 8.0,
+                );
+
+                updateHUD(frame);
+              } else {
+                animState = "PRE_EXPLOSION";
+                simTime = 0;
+              }
+            }
+          } else if (animState === "PRE_EXPLOSION") {
+            simTime += dt;
+            if (simTime > 0.7) {
+              animState = "EXPLODING";
               simTime = 0;
             }
-          }
-        } else if (animState === "PRE_EXPLOSION") {
-          simTime += dt;
-          if (simTime > 1.0) {
-            animState = "EXPLODING";
-            simTime = 0;
-          }
-        } else if (animState === "EXPLODING") {
-          simTime += dt;
+          } else if (animState === "EXPLODING") {
+            simTime += dt;
 
-          if (!explosionTriggered) {
-            explosionTriggered = true;
-            if (currentData.is_kinetic) {
-              projectile.material.color.setHex(0xc084fc);
-              projectile.material.emissive.setHex(0x581c87);
-              activeCrater.material.color.setHex(0xa855f7);
-              activeCrater.material.emissive.setHex(0x7e22ce);
-            } else if (currentData.fail || !currentData.exp_survives) {
-              projectile.scale.set(1.8, 0.4, 1.8);
-              projectile.material.color.setHex(0xf87171);
-              projectile.material.emissive.setHex(0x7f1d1d);
-              activeCrater.material.color.setHex(0xef4444);
-              activeCrater.material.emissive.setHex(0xb91c1c);
-            } else {
-              explosionSphere.visible = true;
-              explosionSphere.position.copy(projectile.position);
-              projectile.visible = false;
-
-              explosionSphere.material.color.setHex(0xfb923c);
-              explosionSphere.material.emissive.setHex(0xfb923c);
-              explosionSphere.material.emissiveIntensity = 5.0;
+            if (!explosionTriggered) {
+              explosionTriggered = true;
+              if (currentData.is_kinetic) {
+                setHudState("KINETIC STOP", "bg-purple-950/90 text-purple-300 border-purple-500/50");
+                projectile.material.color.setHex(0xc084fc);
+                projectile.material.emissive.setHex(0x6b21a8);
+                projectile.material.emissiveIntensity = 1.4;
+                activeCrater.material.color.setHex(0xa855f7);
+                activeCrater.material.emissive.setHex(0x7e22ce);
+              } else if (currentData.fail || !currentData.exp_survives) {
+                setHudState("FAILURE", "bg-rose-950/90 text-rose-300 border-rose-500/50");
+                projectile.scale.set(1.7, 0.4, 1.7);
+                projectile.material.color.setHex(0xf87171);
+                projectile.material.emissive.setHex(0x991b1b);
+                projectile.material.emissiveIntensity = 1.2;
+              } else {
+                setHudState("DETONATION", "bg-orange-950/90 text-orange-300 border-orange-500/60");
+                explosionGroup.visible = true;
+                explosionGroup.position.copy(projectile.position);
+                projectile.visible = false;
+                cameraShake = Math.max(cameraShake, 1.4);
+                impactLight.position.copy(explosionGroup.position);
+                impactLight.color.setHex(0xff6b00);
+                impactLight.intensity = 45;
+                spawnDebrisBurst(
+                  explosionGroup.position.x,
+                  explosionGroup.position.y,
+                  explosionGroup.position.z,
+                  180,
+                  16.0,
+                );
+              }
             }
-          }
 
-          if (explosionSphere.visible) {
-            // Explosive payload shockwave yield is computed and exported from the C++ backend simulation engine
-            const totalExplosiveYield = currentData.yield || 0.0;
+            if (explosionGroup.visible) {
+              const totalYield = currentData.yield || 0.0;
+              const maxScale = Math.max(4.5, Math.min(28.0, totalYield / 3.5e8));
+              const growthRate = Math.max(3.5, maxScale * 1.15);
 
-            // Scale the explosion based directly on the actual computed total yield
-            const maxScale = Math.max(
-              5.0,
-              Math.min(50.0, totalExplosiveYield / 2.5e8),
-            ); // Sourced directly from C++ yield/mass logic
+              explosionGroup.scale.addScalar(dt * growthRate);
+              seismicRing.scale.addScalar(dt * 1.4);
+              seismicRing.material.opacity = Math.max(
+                0,
+                seismicRing.material.opacity - dt * 0.7,
+              );
 
-            // Growth rate scaled by the target size itself, so larger explosions (more explosive
-            // mass) don't take proportionally longer to reach full scale than smaller ones.
-            const explosionGrowthRate = Math.max(4.0, maxScale * 1.25);
-            explosionSphere.scale.addScalar(dt * explosionGrowthRate);
-            if (explosionSphere.scale.x > maxScale) {
-              explosionSphere.material.opacity -= dt * 2.0;
-            }
-            if (explosionSphere.material.opacity <= 0) {
-              explosionSphere.visible = false;
+              if (explosionGroup.scale.x > maxScale * 0.75) {
+                explosionCore.material.opacity = Math.max(
+                  0,
+                  explosionCore.material.opacity - dt * 2.2,
+                );
+                explosionShell.material.opacity = Math.max(
+                  0,
+                  explosionShell.material.opacity - dt * 1.6,
+                );
+              }
+
+              if (explosionShell.material.opacity <= 0.01) {
+                explosionGroup.visible = false;
+                animState = "DONE";
+                simTime = 0;
+                stopAnthem();
+              }
+            } else if (shockwave.visible) {
+              const swRate = 10.0 + (currentData.camera_shake_magnitude || 0.5) * 10.0;
+              shockwave.scale.addScalar(dt * swRate);
+              shockwave.material.opacity = Math.max(
+                0,
+                shockwave.material.opacity - dt * 1.0,
+              );
+              if (simTime > 1.5) {
+                shockwave.visible = false;
+                animState = "DONE";
+                simTime = 0;
+                stopAnthem();
+              }
+            } else if (simTime > 1.0) {
               animState = "DONE";
               simTime = 0;
-              stopAnthem(); // Stop anthem when animation completes
+              stopAnthem();
             }
-          } else if (shockwave.visible) {
-            // Growth rate scaled by the physically-derived camera shake magnitude (kinetic energy)
-            const shockwaveGrowthRate =
-              10.0 + currentData.camera_shake_magnitude * 10.0;
-            shockwave.scale.addScalar(dt * shockwaveGrowthRate);
-            shockwave.material.opacity -= dt * 1.0;
-            if (simTime > 1.5) {
-              shockwave.visible = false;
-              animState = "DONE";
-              simTime = 0;
-              stopAnthem(); // Stop anthem when animation completes
+          } else if (animState === "DONE") {
+            simTime += dt;
+            if (simTime > 0.6) {
+              animState = "FINISHED";
+              setHudState("COMPLETE", "bg-emerald-950/90 text-emerald-300 border-emerald-500/50");
             }
+          }
+
+          // Decay dynamic impact/detonation light
+          if (impactLight.intensity > 0.05) {
+            impactLight.intensity *= Math.pow(0.25, dt);
           } else {
-            if (simTime > 1.0) {
-              animState = "DONE";
-              simTime = 0;
-              stopAnthem(); // Stop anthem when animation completes
-            }
+            impactLight.intensity = 0;
           }
-        } else if (animState === "DONE") {
-          simTime += dt;
-          if (simTime > 2.0) {
-            animState = "FINISHED";
+
+          if (boomRing.visible) {
+            boomRing.scale.addScalar(dt * boomRingGrowthRate);
+            boomRing.material.opacity -= dt * 1.4;
+            if (boomRing.material.opacity <= 0) boomRing.visible = false;
+          }
+
+          if (shockwave.visible) {
+            shockwave.rotation.y += dt * 1.8;
+            shockwave.rotation.x += dt * 0.9;
           }
         }
 
-        if (boomRing.visible) {
-          boomRing.scale.addScalar(dt * boomRingGrowthRate);
-          boomRing.material.opacity -= dt * 1.5;
-          if (boomRing.material.opacity <= 0) boomRing.visible = false;
-        }
-
-        if (shockwave.visible) {
-          shockwave.rotation.y += dt * 2;
-          shockwave.rotation.x += dt;
-        }
-
-        if (followCam) {
-          const delta = new THREE.Vector3().subVectors(
-            projectile.position,
-            controls.target,
-          );
-          camera.position.add(delta);
+        if (followCam && projectile) {
+          followDelta.subVectors(projectile.position, controls.target);
+          camera.position.add(followDelta);
           controls.target.copy(projectile.position);
         }
 
         controls.update();
 
-        // Apply camera shake temporarily before rendering
-        let shakeOffset = new THREE.Vector3();
-        if (cameraShake > 0) {
+        // Temporary camera shake (reverted after render so camera never drifts)
+        shakeOffset.set(0, 0, 0);
+        if (cameraShake > 0 && dt > 0) {
           shakeOffset.set(
-            (Math.random() - 0.5) * cameraShake * 6,
-            (Math.random() - 0.5) * cameraShake * 6,
+            (Math.random() - 0.5) * cameraShake * 5,
+            (Math.random() - 0.5) * cameraShake * 5,
             0,
           );
           camera.position.add(shakeOffset);
-          cameraShake -= dt * 1.5;
+          cameraShake = Math.max(0, cameraShake - dt * 1.6);
         }
 
-        composer.render(); // Use composer instead of renderer for Bloom
+        composer.render();
 
-        // Revert shake offset so it doesn't drift
         if (shakeOffset.x !== 0 || shakeOffset.y !== 0) {
           camera.position.sub(shakeOffset);
         }
